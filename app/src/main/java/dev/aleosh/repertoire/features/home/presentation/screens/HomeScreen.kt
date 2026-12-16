@@ -2,12 +2,12 @@ package dev.aleosh.repertoire.features.home.presentation.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,7 +27,11 @@ import dev.aleosh.repertoire.features.home.presentation.components.HomeSongSchem
 import dev.aleosh.repertoire.features.home.presentation.components.HomeWeeklySchemeButton
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen(
+    onWeeklySchemaClick: (String) -> Unit = {},
+    onPublishSchemaClick: () -> Unit = {},
+    onAddSongClick: () -> Unit = {}
+) {
     var selectedItem by rememberSaveable {
         mutableStateOf(HomeNavigationItem.Home)
     }
@@ -55,55 +59,52 @@ fun HomeScreen() {
                 userName = "Alexis",
                 onSettingsClick = {}
             )
-            LazyColumn(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
-                contentPadding = PaddingValues(
-                    start = 32.dp,
-                    top = 24.dp,
-                    end = 32.dp,
-                    bottom = 24.dp
-                ),
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 32.dp, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                item {
-                    HomeSearchBar(
-                        query = searchQuery,
-                        results = searchResults,
-                        onQueryChange = { searchQuery = it },
-                        onResultClick = { searchQuery = "" },
-                        onVoiceSearchClick = {},
-                        modifier = Modifier.homeContentWidth()
-                    )
-                }
-                item {
-                    HomeWeeklySchemeButton(
-                        onClick = {},
-                        modifier = Modifier
-                            .homeContentWidth()
-                            .padding(top = 18.dp)
-                    )
-                }
-                item {
-                    HomeDirectorSection(
-                        onAddSongClick = {},
-                        onFirstOptionClick = {},
-                        onSecondOptionClick = {},
-                        modifier = Modifier
-                            .homeContentWidth()
-                            .padding(top = 32.dp)
-                    )
-                }
-                item {
-                    HomeSongSchemesSection(
-                        onSchemeClick = {},
-                        onSeeAllClick = {},
-                        modifier = Modifier
-                            .homeContentWidth()
-                            .padding(top = 32.dp)
-                    )
-                }
+                HomeSearchBar(
+                    query = searchQuery,
+                    results = searchResults,
+                    onQueryChange = { searchQuery = it },
+                    onResultClick = { option ->
+                        searchQuery = ""
+                        when (option) {
+                            "Esquema semanal" -> onWeeklySchemaClick("Esquema Semanal")
+                            "Añadir canto" -> onAddSongClick()
+                            "Publicar esquema" -> onPublishSchemaClick()
+                            "Adviento", "Navidad", "Difunto" ->
+                                onWeeklySchemaClick("Esquema de $option")
+                        }
+                    },
+                    onVoiceSearchClick = {},
+                    modifier = Modifier.homeContentWidth()
+                )
+                HomeWeeklySchemeButton(
+                    onClick = { onWeeklySchemaClick("Esquema Semanal") },
+                    modifier = Modifier
+                        .homeContentWidth()
+                        .padding(top = 18.dp)
+                )
+                HomeDirectorSection(
+                    onAddSongClick = onAddSongClick,
+                    onFirstOptionClick = onPublishSchemaClick,
+                    onSecondOptionClick = { onWeeklySchemaClick("Esquema Semanal") },
+                    modifier = Modifier
+                        .homeContentWidth()
+                        .padding(top = 32.dp)
+                )
+                HomeSongSchemesSection(
+                    onSchemeClick = { scheme -> onWeeklySchemaClick("Esquema de $scheme") },
+                    onSeeAllClick = { onWeeklySchemaClick("Esquema Semanal") },
+                    modifier = Modifier
+                        .homeContentWidth()
+                        .padding(top = 32.dp)
+                )
             }
         }
     }
@@ -115,8 +116,7 @@ private fun Modifier.homeContentWidth(): Modifier =
 private val HomeSearchOptions = listOf(
     "Esquema semanal",
     "Añadir canto",
-    "Primera opción del director",
-    "Segunda opción del director",
+    "Publicar esquema",
     "Adviento",
     "Navidad",
     "Difunto"

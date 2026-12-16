@@ -17,6 +17,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -46,10 +49,9 @@ fun HomeWeeklySchemeButton(
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
-                // Agregamos un ColorFilter para oscurecer/teñir la imagen
-                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
-                    androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.3f),
-                    blendMode = androidx.compose.ui.graphics.BlendMode.Darken
+                colorFilter = ColorFilter.tint(
+                    Color.Black.copy(alpha = 0.3f),
+                    blendMode = BlendMode.SrcAtop
                 )
             )
             

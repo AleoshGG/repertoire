@@ -1,0 +1,93 @@
+package dev.aleosh.repertoire.features.schemas.presentation.model
+
+import androidx.compose.runtime.Immutable
+
+@Immutable
+data class SchemaSongSlot(
+    val id: String,
+    val momentTitle: String,
+    val songTitle: String,
+    val presentationIndex: Int = 0
+)
+
+@Immutable
+data class SchemaTemplate(
+    val id: String,
+    val name: String,
+    val slots: List<SchemaSongSlot>
+)
+
+@Immutable
+data class CatalogSong(
+    val id: String,
+    val title: String,
+    val momentCategory: String
+)
+
+object SchemaMockData {
+    val weeklySchemaSongs: List<SchemaSongSlot> = listOf(
+        SchemaSongSlot("entrada", "Entrada", "Jerusalén Ciudad Santa", 0),
+        SchemaSongSlot("acto_penitencial", "Acto Penitencial", "Piedad Em", 1),
+        SchemaSongSlot("gloria", "Gloria", "Gloria a Dios en el Cielo", 2),
+        SchemaSongSlot("aleluya", "Aleluya", "Aleluya E", 3),
+        SchemaSongSlot("ofertorio", "Ofertorio", "Hemos entregado", 4),
+        SchemaSongSlot("santo", "Santo", "Santo en C", 5),
+        SchemaSongSlot("padre_nuestro", "Padre Nuestro", "Padre nuestro órgano", 6),
+        SchemaSongSlot("cordero", "Cordero", "Cordero Corrido", 7),
+        SchemaSongSlot("comunion", "Comunión", "Ya no es pan y vino", 8)
+    )
+
+    val templates: List<SchemaTemplate> = listOf(
+        SchemaTemplate(
+            id = "misa",
+            name = "Esquema de misa",
+            slots = weeklySchemaSongs.take(7)
+        ),
+        SchemaTemplate(
+            id = "misa_completa",
+            name = "Esquema de misa completa",
+            slots = weeklySchemaSongs
+        ),
+        SchemaTemplate(
+            id = "rosario",
+            name = "Esquema de Rosario",
+            slots = listOf(
+                SchemaSongSlot("inicio_rosario", "Inicio", "Ven Espíritu Santo", 0),
+                SchemaSongSlot("misterio_1", "1er Misterio", "Ave María de Fátima", 1),
+                SchemaSongSlot("misterio_2", "2do Misterio", "Junto a ti María", 2),
+                SchemaSongSlot("misterio_3", "3er Misterio", "Santa María del Camino", 3),
+                SchemaSongSlot("despedida", "Despedida", "Salve Regina", 4)
+            )
+        ),
+        SchemaTemplate(
+            id = "hora_santa",
+            name = "Hora Santa",
+            slots = listOf(
+                SchemaSongSlot("exposicion", "Exposición", "Cantemos al Amor de los Amores", 0),
+                SchemaSongSlot("adoracion", "Adoración", "Renuévame", 1),
+                SchemaSongSlot("meditacion", "Meditación", "Nadie te ama como yo", 2),
+                SchemaSongSlot("bendicion", "Bendición", "Bendito, Bendito", 3)
+            )
+        )
+    )
+
+    val catalogSongs: List<CatalogSong> = listOf(
+        CatalogSong("1", "Jerusalén Ciudad Santa", "Entrada"),
+        CatalogSong("2", "Juntos Como Hermanos", "Entrada"),
+        CatalogSong("3", "Vienen con Alegría", "Entrada"),
+        CatalogSong("4", "Piedad Em", "Acto Penitencial"),
+        CatalogSong("5", "Señor Ten Piedad (G)", "Acto Penitencial"),
+        CatalogSong("6", "Gloria a Dios en el Cielo", "Gloria"),
+        CatalogSong("7", "Gloria Giombini", "Gloria"),
+        CatalogSong("8", "Aleluya E", "Aleluya"),
+        CatalogSong("9", "Busca Primero", "Aleluya"),
+        CatalogSong("10", "Hemos entregado", "Ofertorio"),
+        CatalogSong("11", "Te Presentamos el Vino y el Pan", "Ofertorio"),
+        CatalogSong("12", "Santo en C", "Santo"),
+        CatalogSong("13", "Santo Solemne", "Santo"),
+        CatalogSong("14", "Padre nuestro órgano", "Padre Nuestro"),
+        CatalogSong("15", "Cordero Corrido", "Cordero"),
+        CatalogSong("16", "Ya no es pan y vino", "Comunión"),
+        CatalogSong("17", "Pescador de Hombres", "Comunión")
+    )
+}

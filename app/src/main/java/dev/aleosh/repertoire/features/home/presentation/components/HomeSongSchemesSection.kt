@@ -2,6 +2,7 @@ package dev.aleosh.repertoire.features.home.presentation.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,8 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
@@ -23,6 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
@@ -55,22 +56,22 @@ fun HomeSongSchemesSection(
             title = "Esquemas de cantos",
             subtitle = "Encuentra los esquemas ordenados de diferentes formas"
         )
-        LazyRow(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(end = 16.dp)
+                .padding(top = 16.dp)
+                .horizontalScroll(rememberScrollState())
+                .padding(end = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(
-                items = schemes,
-                key = { scheme -> scheme.title }
-            ) { scheme ->
-                SongSchemeButton(
-                    title = scheme.title,
-                    imageRes = scheme.imageRes,
-                    onClick = { onSchemeClick(scheme.title) }
-                )
+            schemes.forEach { scheme ->
+                key(scheme.title) {
+                    SongSchemeButton(
+                        title = scheme.title,
+                        imageRes = scheme.imageRes,
+                        onClick = { onSchemeClick(scheme.title) }
+                    )
+                }
             }
         }
         TextButton(
@@ -114,8 +115,8 @@ private fun SongSchemeButton(
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
                 colorFilter = ColorFilter.tint(
-                    Color.Black.copy(alpha = 0.3f), // Oscurecemos al 50%
-                    blendMode = BlendMode.Darken
+                    Color.Black.copy(alpha = 0.3f),
+                    blendMode = BlendMode.SrcAtop
                 )
             )
             Column(

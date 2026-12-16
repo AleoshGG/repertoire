@@ -62,7 +62,7 @@ fun HomeDirectorSection(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 DirectorButton(
-                    text = "Opción",
+                    text = "Publicar",
                     imageRes = R.drawable.home_option_02,
                     onClick = onFirstOptionClick,
                     modifier = Modifier
@@ -105,8 +105,8 @@ private fun DirectorButton(
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
                 colorFilter = ColorFilter.tint(
-                    Color.Black.copy(alpha = 0.5f), // Oscurecemos un poco para que el texto sea legible
-                    blendMode = BlendMode.Darken
+                    Color.Black.copy(alpha = 0.5f),
+                    blendMode = BlendMode.SrcAtop
                 )
             )
             Column(
