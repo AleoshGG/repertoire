@@ -28,6 +28,22 @@ data class PresentationSong(
     val sections: List<SongSection>
 )
 
+enum class RepertoireFilter(val label: String) {
+    All("Todos"),
+    Recent("Recientes")
+}
+
+@Immutable
+data class RepertoireSongItem(
+    val id: String,
+    val title: String,
+    val categoryLabel: String,
+    val musicalKey: String,
+    val isRecent: Boolean,
+    val recentLabel: String? = null,
+    val presentationIndex: Int = 0
+)
+
 @Immutable
 data class SongDraftState(
     val title: String = "Jerusalén Ciudad Santa",
@@ -313,6 +329,102 @@ object SongMockData {
                     chordedLyrics = "[D]Ya no es pan y [A]vino\n[Bm]ahora que eres [G]cuerpo y sangre [A]vives en [D]mí"
                 )
             )
+        )
+    )
+
+    val repertoireSongs: List<RepertoireSongItem> = listOf(
+        RepertoireSongItem(
+            id = "jerusalen",
+            title = "Jerusalén Ciudad Santa",
+            categoryLabel = "Entrada",
+            musicalKey = "G",
+            isRecent = true,
+            recentLabel = "Hoy",
+            presentationIndex = 0
+        ),
+        RepertoireSongItem(
+            id = "ya_no_es_pan",
+            title = "Ya no es pan y vino",
+            categoryLabel = "Comunión",
+            musicalKey = "D",
+            isRecent = true,
+            recentLabel = "Hoy",
+            presentationIndex = 8
+        ),
+        RepertoireSongItem(
+            id = "gloria_cielo",
+            title = "Gloria a Dios en el Cielo",
+            categoryLabel = "Gloria",
+            musicalKey = "G",
+            isRecent = true,
+            recentLabel = "Ayer",
+            presentationIndex = 2
+        ),
+        RepertoireSongItem(
+            id = "hemos_entregado",
+            title = "Hemos entregado",
+            categoryLabel = "Ofertorio",
+            musicalKey = "D",
+            isRecent = true,
+            recentLabel = "Hace 2 días",
+            presentationIndex = 4
+        ),
+        RepertoireSongItem(
+            id = "cordero_corrido",
+            title = "Cordero Corrido",
+            categoryLabel = "Cordero",
+            musicalKey = "G",
+            isRecent = true,
+            recentLabel = "Hace 3 días",
+            presentationIndex = 7
+        ),
+        RepertoireSongItem(
+            id = "piedad_em",
+            title = "Piedad Em",
+            categoryLabel = "Acto Penitencial",
+            musicalKey = "Em",
+            isRecent = false,
+            presentationIndex = 1
+        ),
+        RepertoireSongItem(
+            id = "aleluya_e",
+            title = "Aleluya E",
+            categoryLabel = "Aleluya",
+            musicalKey = "E",
+            isRecent = false,
+            presentationIndex = 3
+        ),
+        RepertoireSongItem(
+            id = "santo_c",
+            title = "Santo en C",
+            categoryLabel = "Santo",
+            musicalKey = "C",
+            isRecent = false,
+            presentationIndex = 5
+        ),
+        RepertoireSongItem(
+            id = "padre_nuestro",
+            title = "Padre nuestro órgano",
+            categoryLabel = "Padre Nuestro",
+            musicalKey = "C",
+            isRecent = false,
+            presentationIndex = 6
+        ),
+        RepertoireSongItem(
+            id = "juntos_hermanos",
+            title = "Juntos Como Hermanos",
+            categoryLabel = "Entrada",
+            musicalKey = "C",
+            isRecent = false,
+            presentationIndex = 0
+        ),
+        RepertoireSongItem(
+            id = "pescador_hombres",
+            title = "Pescador de Hombres",
+            categoryLabel = "Comunión",
+            musicalKey = "D",
+            isRecent = false,
+            presentationIndex = 8
         )
     )
 }

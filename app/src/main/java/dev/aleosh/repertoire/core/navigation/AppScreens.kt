@@ -29,4 +29,5 @@ sealed class AppScreens(val route: String) {
     data object AddSong : AppScreens("add_song_screen")
     data object SongLyrics : AppScreens("song_lyrics_screen")
     data object SongChords : AppScreens("song_chords_screen")
+    data object Repertoire : AppScreens("repertoire_screen")
 }

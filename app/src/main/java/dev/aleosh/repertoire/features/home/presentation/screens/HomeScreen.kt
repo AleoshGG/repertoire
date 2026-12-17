@@ -30,7 +30,8 @@ import dev.aleosh.repertoire.features.home.presentation.components.HomeWeeklySch
 fun HomeScreen(
     onWeeklySchemaClick: (String) -> Unit = {},
     onPublishSchemaClick: () -> Unit = {},
-    onAddSongClick: () -> Unit = {}
+    onAddSongClick: () -> Unit = {},
+    onRepertoireClick: () -> Unit = {}
 ) {
     var selectedItem by rememberSaveable {
         mutableStateOf(HomeNavigationItem.Home)
@@ -48,7 +49,13 @@ fun HomeScreen(
 
     HomeAdaptiveNavigationLayout(
         selectedItem = selectedItem,
-        onItemSelected = { selectedItem = it }
+        onItemSelected = { item ->
+            if (item == HomeNavigationItem.Repertoire) {
+                onRepertoireClick()
+            } else {
+                selectedItem = item
+            }
+        }
     ) {
         Column(
             modifier = Modifier

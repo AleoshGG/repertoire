@@ -41,6 +41,7 @@ fun PublishSchemaScreen(
     onBackClick: () -> Unit,
     onSlotClick: (slotId: String, slotTitle: String) -> Unit,
     onNavigateHome: () -> Unit,
+    onNavigateRepertoire: () -> Unit = {},
     selectedSongResult: Pair<String, String>? = null,
     onSongResultConsumed: () -> Unit = {}
 ) {
@@ -68,9 +69,10 @@ fun PublishSchemaScreen(
     HomeAdaptiveNavigationLayout(
         selectedItem = selectedNavItem,
         onItemSelected = { item ->
-            selectedNavItem = item
-            if (item == HomeNavigationItem.Home) {
-                onNavigateHome()
+            when (item) {
+                HomeNavigationItem.Home -> onNavigateHome()
+                HomeNavigationItem.Repertoire -> onNavigateRepertoire()
+                else -> selectedNavItem = item
             }
         }
     ) {

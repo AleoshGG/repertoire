@@ -33,6 +33,7 @@ fun WeeklySchemaScreen(
     onBackClick: () -> Unit,
     onPresentationModeClick: (Int) -> Unit,
     onNavigateHome: () -> Unit,
+    onNavigateRepertoire: () -> Unit = {},
     screenTitle: String = "Esquema Semanal",
     songs: List<SchemaSongSlot> = SchemaMockData.weeklySchemaSongs
 ) {
@@ -41,9 +42,10 @@ fun WeeklySchemaScreen(
     HomeAdaptiveNavigationLayout(
         selectedItem = selectedItem,
         onItemSelected = { item ->
-            selectedItem = item
-            if (item == HomeNavigationItem.Home) {
-                onNavigateHome()
+            when (item) {
+                HomeNavigationItem.Home -> onNavigateHome()
+                HomeNavigationItem.Repertoire -> onNavigateRepertoire()
+                else -> selectedItem = item
             }
         }
     ) {

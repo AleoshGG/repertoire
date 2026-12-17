@@ -33,7 +33,8 @@ fun ChooseSongScreen(
     slotTitle: String,
     onBackClick: () -> Unit,
     onSongSelected: (String) -> Unit,
-    onNavigateHome: () -> Unit
+    onNavigateHome: () -> Unit,
+    onNavigateRepertoire: () -> Unit = {}
 ) {
     var selectedNavItem by rememberSaveable { mutableStateOf(HomeNavigationItem.Home) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -59,9 +60,10 @@ fun ChooseSongScreen(
     HomeAdaptiveNavigationLayout(
         selectedItem = selectedNavItem,
         onItemSelected = { item ->
-            selectedNavItem = item
-            if (item == HomeNavigationItem.Home) {
-                onNavigateHome()
+            when (item) {
+                HomeNavigationItem.Home -> onNavigateHome()
+                HomeNavigationItem.Repertoire -> onNavigateRepertoire()
+                else -> selectedNavItem = item
             }
         }
     ) {

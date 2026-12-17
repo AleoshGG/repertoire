@@ -21,6 +21,7 @@ import dev.aleosh.repertoire.features.songs.presentation.model.AutoSaveStatus
 import dev.aleosh.repertoire.features.songs.presentation.model.SongDraftState
 import dev.aleosh.repertoire.features.songs.presentation.screens.AddSongScreen
 import dev.aleosh.repertoire.features.songs.presentation.screens.PresentationModeScreen
+import dev.aleosh.repertoire.features.songs.presentation.screens.RepertoireScreen
 import dev.aleosh.repertoire.features.songs.presentation.screens.SongChordsScreen
 import dev.aleosh.repertoire.features.songs.presentation.screens.SongLyricsScreen
 import kotlinx.coroutines.delay
@@ -66,6 +67,13 @@ fun AppNavigation() {
         navController.popBackStack(AppScreens.Home.route, inclusive = false)
     }
 
+    val navigateRepertoire: () -> Unit = {
+        navController.navigate(AppScreens.Repertoire.route) {
+            popUpTo(AppScreens.Home.route) { inclusive = false }
+            launchSingleTop = true
+        }
+    }
+
     val navigateToWizardStep: (Int) -> Unit = { step ->
         when (step) {
             1 -> {
@@ -98,7 +106,17 @@ fun AppNavigation() {
                 },
                 onAddSongClick = {
                     navController.navigate(AppScreens.AddSong.route)
-                }
+                },
+                onRepertoireClick = navigateRepertoire
+            )
+        }
+
+        composable(AppScreens.Repertoire.route) {
+            RepertoireScreen(
+                onSongClick = { songIndex ->
+                    navController.navigate(AppScreens.PresentationMode.createRoute(songIndex))
+                },
+                onNavigateHome = navigateHome
             )
         }
 
@@ -122,7 +140,8 @@ fun AppNavigation() {
                 onPresentationModeClick = { songIndex ->
                     navController.navigate(AppScreens.PresentationMode.createRoute(songIndex))
                 },
-                onNavigateHome = navigateHome
+                onNavigateHome = navigateHome,
+                onNavigateRepertoire = navigateRepertoire
             )
         }
 
@@ -146,6 +165,7 @@ fun AppNavigation() {
                     navController.navigate(AppScreens.ChooseSong.createRoute(slotId, slotTitle))
                 },
                 onNavigateHome = navigateHome,
+                onNavigateRepertoire = navigateRepertoire,
                 selectedSongResult = selectedSongResult,
                 onSongResultConsumed = {
                     backStackEntry.savedStateHandle.remove<String>(SELECTED_SLOT_ID_KEY)
@@ -179,7 +199,8 @@ fun AppNavigation() {
                     }
                     navController.popBackStack()
                 },
-                onNavigateHome = navigateHome
+                onNavigateHome = navigateHome,
+                onNavigateRepertoire = navigateRepertoire
             )
         }
 
