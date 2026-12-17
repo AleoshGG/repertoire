@@ -21,7 +21,8 @@ data class SchemaTemplate(
 data class CatalogSong(
     val id: String,
     val title: String,
-    val momentCategory: String
+    val momentCategory: String,
+    val presentationIndex: Int = 0
 )
 
 object SchemaMockData {
@@ -72,22 +73,22 @@ object SchemaMockData {
     )
 
     val catalogSongs: List<CatalogSong> = listOf(
-        CatalogSong("1", "Jerusalén Ciudad Santa", "Entrada"),
-        CatalogSong("2", "Juntos Como Hermanos", "Entrada"),
-        CatalogSong("3", "Vienen con Alegría", "Entrada"),
-        CatalogSong("4", "Piedad Em", "Acto Penitencial"),
-        CatalogSong("5", "Señor Ten Piedad (G)", "Acto Penitencial"),
-        CatalogSong("6", "Gloria a Dios en el Cielo", "Gloria"),
-        CatalogSong("7", "Gloria Giombini", "Gloria"),
-        CatalogSong("8", "Aleluya E", "Aleluya"),
-        CatalogSong("9", "Busca Primero", "Aleluya"),
-        CatalogSong("10", "Hemos entregado", "Ofertorio"),
-        CatalogSong("11", "Te Presentamos el Vino y el Pan", "Ofertorio"),
-        CatalogSong("12", "Santo en C", "Santo"),
-        CatalogSong("13", "Santo Solemne", "Santo"),
-        CatalogSong("14", "Padre nuestro órgano", "Padre Nuestro"),
-        CatalogSong("15", "Cordero Corrido", "Cordero"),
-        CatalogSong("16", "Ya no es pan y vino", "Comunión"),
-        CatalogSong("17", "Pescador de Hombres", "Comunión")
+        CatalogSong("1", "Jerusalén Ciudad Santa", "Entrada", 0),
+        CatalogSong("2", "Juntos Como Hermanos", "Entrada", 0),
+        CatalogSong("3", "Vienen con Alegría", "Entrada", 0),
+        CatalogSong("4", "Piedad Em", "Acto Penitencial", 1),
+        CatalogSong("5", "Señor Ten Piedad (G)", "Acto Penitencial", 1),
+        CatalogSong("6", "Gloria a Dios en el Cielo", "Gloria", 2),
+        CatalogSong("7", "Gloria Giombini", "Gloria", 2),
+        CatalogSong("8", "Aleluya E", "Aleluya", 3),
+        CatalogSong("9", "Busca Primero", "Aleluya", 3),
+        CatalogSong("10", "Hemos entregado", "Ofertorio", 4),
+        CatalogSong("11", "Te Presentamos el Vino y el Pan", "Ofertorio", 4),
+        CatalogSong("12", "Santo en C", "Santo", 5),
+        CatalogSong("13", "Santo Solemne", "Santo", 5),
+        CatalogSong("14", "Padre nuestro órgano", "Padre Nuestro", 6),
+        CatalogSong("15", "Cordero Corrido", "Cordero", 7),
+        CatalogSong("16", "Ya no es pan y vino", "Comunión", 8),
+        CatalogSong("17", "Pescador de Hombres", "Comunión", 8)
     )
 }

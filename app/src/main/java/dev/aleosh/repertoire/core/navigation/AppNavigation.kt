@@ -2,7 +2,6 @@ package dev.aleosh.repertoire.core.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +13,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dev.aleosh.repertoire.features.home.presentation.screens.HomeScreen
+import dev.aleosh.repertoire.features.schemas.presentation.model.SchemaMockData
+import dev.aleosh.repertoire.features.schemas.presentation.model.SchemaSongSlot
 import dev.aleosh.repertoire.features.schemas.presentation.screens.ChooseSongScreen
 import dev.aleosh.repertoire.features.schemas.presentation.screens.PublishSchemaScreen
 import dev.aleosh.repertoire.features.schemas.presentation.screens.WeeklySchemaScreen
@@ -29,13 +30,12 @@ import dev.aleosh.repertoire.features.songs.presentation.screens.SongDetailScree
 import dev.aleosh.repertoire.features.songs.presentation.screens.SongLyricsScreen
 import kotlinx.coroutines.delay
 
-private const val SELECTED_SLOT_ID_KEY = "selected_slot_id"
-private const val SELECTED_SONG_TITLE_KEY = "selected_song_title"
-
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
     var repertoireSongs by remember { mutableStateOf(SongMockData.repertoireSongs) }
+    var publishTemplateName by remember { mutableStateOf(SchemaMockData.templates.first().name) }
+    var publishSlots by remember { mutableStateOf(SchemaMockData.templates.first().slots) }
     var songDraft by remember { mutableStateOf(SongDraftState()) }
     var editingSongId by remember { mutableStateOf<String?>(null) }
     var draftChangeVersion by remember { mutableIntStateOf(0) }
@@ -213,59 +213,59 @@ fun AppNavigation() {
             )
         }
 
-        composable(AppScreens.PublishSchema.route) { backStackEntry ->
-            val selectedSlotId by backStackEntry.savedStateHandle
-                .getStateFlow<String?>(SELECTED_SLOT_ID_KEY, null)
-                .collectAsState()
-            val selectedSongTitle by backStackEntry.savedStateHandle
-                .getStateFlow<String?>(SELECTED_SONG_TITLE_KEY, null)
-                .collectAsState()
-
-            val selectedSongResult = if (selectedSlotId != null && selectedSongTitle != null) {
-                selectedSlotId!! to selectedSongTitle!!
-            } else {
-                null
-            }
-
+        composable(AppScreens.PublishSchema.route) {
             PublishSchemaScreen(
+                selectedTemplateName = publishTemplateName,
+                slots = publishSlots,
+                onTemplateSelected = { name ->
+                    publishTemplateName = name
+                    val template = SchemaMockData.templates.firstOrNull { it.name == name }
+                    if (template != null) {
+                        publishSlots = template.slots
+                    }
+                },
+                onAddSlotClick = {
+                    val nextIndex = publishSlots.size + 1
+                    publishSlots = publishSlots + SchemaSongSlot(
+                        id = "extra_$nextIndex",
+                        momentTitle = "Canto adicional $nextIndex",
+                        songTitle = "Seleccionar canto",
+                        presentationIndex = 0
+                    )
+                },
                 onBackClick = { navController.popBackStack() },
-                onSlotClick = { slotId, slotTitle ->
-                    navController.navigate(AppScreens.ChooseSong.createRoute(slotId, slotTitle))
+                onSlotClick = { slotIndex ->
+                    navController.navigate(AppScreens.ChooseSong.createRoute(slotIndex))
                 },
                 onNavigateHome = navigateHome,
-                onNavigateRepertoire = navigateRepertoire,
-                selectedSongResult = selectedSongResult,
-                onSongResultConsumed = {
-                    backStackEntry.savedStateHandle.remove<String>(SELECTED_SLOT_ID_KEY)
-                    backStackEntry.savedStateHandle.remove<String>(SELECTED_SONG_TITLE_KEY)
-                }
+                onNavigateRepertoire = navigateRepertoire
             )
         }
 
         composable(
             route = AppScreens.ChooseSong.route,
             arguments = listOf(
-                navArgument(AppScreens.ChooseSong.SLOT_ID_ARG) { type = NavType.StringType },
-                navArgument(AppScreens.ChooseSong.SLOT_TITLE_ARG) { type = NavType.StringType }
+                navArgument(AppScreens.ChooseSong.SLOT_INDEX_ARG) {
+                    type = NavType.IntType
+                    defaultValue = 0
+                }
             )
         ) { backStackEntry ->
-            val slotId = backStackEntry.arguments
-                ?.getString(AppScreens.ChooseSong.SLOT_ID_ARG)
-                .orEmpty()
-            val slotTitle = backStackEntry.arguments
-                ?.getString(AppScreens.ChooseSong.SLOT_TITLE_ARG)
-                .orEmpty()
-                .ifBlank { "Entrada" }
+            val slotIndex = backStackEntry.arguments
+                ?.getInt(AppScreens.ChooseSong.SLOT_INDEX_ARG)
+                ?: 0
 
             ChooseSongScreen(
-                slotTitle = slotTitle,
+                slots = publishSlots,
+                initialSlotIndex = slotIndex,
                 onBackClick = { navController.popBackStack() },
-                onSongSelected = { songTitle ->
-                    navController.previousBackStackEntry?.savedStateHandle?.apply {
-                        set(SELECTED_SLOT_ID_KEY, slotId)
-                        set(SELECTED_SONG_TITLE_KEY, songTitle)
+                onSongSelectedForSlot = { slotId, songTitle ->
+                    publishSlots = publishSlots.map { slot ->
+                        if (slot.id == slotId) slot.copy(songTitle = songTitle) else slot
                     }
-                    navController.popBackStack()
+                },
+                onPreviewSongClick = { songIndex ->
+                    navController.navigate(AppScreens.PresentationMode.createRoute(songIndex))
                 },
                 onNavigateHome = navigateHome,
                 onNavigateRepertoire = navigateRepertoire

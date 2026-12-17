@@ -13,11 +13,10 @@ sealed class AppScreens(val route: String) {
 
     data object PublishSchema : AppScreens("publish_schema_screen")
 
-    data object ChooseSong : AppScreens("choose_song_screen/{slotId}/{slotTitle}") {
-        const val SLOT_ID_ARG = "slotId"
-        const val SLOT_TITLE_ARG = "slotTitle"
-        fun createRoute(slotId: String, slotTitle: String): String =
-            "choose_song_screen/${Uri.encode(slotId)}/${Uri.encode(slotTitle)}"
+    data object ChooseSong : AppScreens("choose_song_screen?slotIndex={slotIndex}") {
+        const val SLOT_INDEX_ARG = "slotIndex"
+        fun createRoute(slotIndex: Int = 0): String =
+            "choose_song_screen?slotIndex=$slotIndex"
     }
 
     data object PresentationMode : AppScreens("presentation_mode_screen?songIndex={songIndex}") {
