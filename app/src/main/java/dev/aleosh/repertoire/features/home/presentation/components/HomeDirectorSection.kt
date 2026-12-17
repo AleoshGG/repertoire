@@ -71,7 +71,7 @@ fun HomeDirectorSection(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                 )
                 DirectorButton(
-                    text = "Opción",
+                    text = "Esquemas",
                     imageRes = R.drawable.home_option_03,
                     onClick = onSecondOptionClick,
                     modifier = Modifier

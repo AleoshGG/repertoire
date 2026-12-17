@@ -30,6 +30,7 @@ import dev.aleosh.repertoire.features.home.presentation.components.HomeWeeklySch
 fun HomeScreen(
     onWeeklySchemaClick: (String) -> Unit = {},
     onPublishSchemaClick: () -> Unit = {},
+    onPublishedSchemasClick: () -> Unit = {},
     onAddSongClick: () -> Unit = {},
     onRepertoireClick: () -> Unit = {}
 ) {
@@ -84,6 +85,7 @@ fun HomeScreen(
                             "Esquema semanal" -> onWeeklySchemaClick("Esquema Semanal")
                             "Añadir canto" -> onAddSongClick()
                             "Publicar esquema" -> onPublishSchemaClick()
+                            "Esquemas" -> onPublishedSchemasClick()
                             "Adviento", "Navidad", "Difunto" ->
                                 onWeeklySchemaClick("Esquema de $option")
                         }
@@ -100,14 +102,14 @@ fun HomeScreen(
                 HomeDirectorSection(
                     onAddSongClick = onAddSongClick,
                     onFirstOptionClick = onPublishSchemaClick,
-                    onSecondOptionClick = { onWeeklySchemaClick("Esquema Semanal") },
+                    onSecondOptionClick = onPublishedSchemasClick,
                     modifier = Modifier
                         .homeContentWidth()
                         .padding(top = 32.dp)
                 )
                 HomeSongSchemesSection(
                     onSchemeClick = { scheme -> onWeeklySchemaClick("Esquema de $scheme") },
-                    onSeeAllClick = { onWeeklySchemaClick("Esquema Semanal") },
+                    onSeeAllClick = onPublishedSchemasClick,
                     modifier = Modifier
                         .homeContentWidth()
                         .padding(top = 32.dp)
@@ -124,6 +126,7 @@ private val HomeSearchOptions = listOf(
     "Esquema semanal",
     "Añadir canto",
     "Publicar esquema",
+    "Esquemas",
     "Adviento",
     "Navidad",
     "Difunto"

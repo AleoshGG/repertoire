@@ -13,10 +13,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dev.aleosh.repertoire.features.home.presentation.screens.HomeScreen
+import dev.aleosh.repertoire.features.schemas.presentation.model.PublishedSchemaItem
 import dev.aleosh.repertoire.features.schemas.presentation.model.SchemaMockData
 import dev.aleosh.repertoire.features.schemas.presentation.model.SchemaSongSlot
 import dev.aleosh.repertoire.features.schemas.presentation.screens.ChooseSongScreen
 import dev.aleosh.repertoire.features.schemas.presentation.screens.PublishSchemaScreen
+import dev.aleosh.repertoire.features.schemas.presentation.screens.PublishedSchemasScreen
 import dev.aleosh.repertoire.features.schemas.presentation.screens.WeeklySchemaScreen
 import dev.aleosh.repertoire.features.songs.presentation.model.AutoSaveStatus
 import dev.aleosh.repertoire.features.songs.presentation.model.RepertoireFilter
@@ -34,8 +36,12 @@ import kotlinx.coroutines.delay
 fun AppNavigation() {
     val navController = rememberNavController()
     var repertoireSongs by remember { mutableStateOf(SongMockData.repertoireSongs) }
+    var publishedSchemas by remember { mutableStateOf(SchemaMockData.publishedSchemas) }
     var publishTemplateName by remember { mutableStateOf(SchemaMockData.templates.first().name) }
+    var publishSchemaName by remember { mutableStateOf("") }
     var publishSlots by remember { mutableStateOf(SchemaMockData.templates.first().slots) }
+    var editingSchemaId by remember { mutableStateOf<String?>(null) }
+    var activeViewingSchemaSlots by remember { mutableStateOf<List<SchemaSongSlot>?>(null) }
     var songDraft by remember { mutableStateOf(SongDraftState()) }
     var editingSongId by remember { mutableStateOf<String?>(null) }
     var draftChangeVersion by remember { mutableIntStateOf(0) }
@@ -70,6 +76,35 @@ fun AppNavigation() {
 
     val navigateHome: () -> Unit = {
         navController.popBackStack(AppScreens.Home.route, inclusive = false)
+    }
+
+    val savePublishedSchemaAndGoHome: () -> Unit = {
+        val isWeekly = publishTemplateName.equals(
+            SchemaMockData.WEEKLY_TEMPLATE_NAME,
+            ignoreCase = true
+        )
+        val resolvedName = if (isWeekly) {
+            SchemaMockData.WEEKLY_TEMPLATE_NAME
+        } else {
+            publishSchemaName.trim().ifBlank { publishTemplateName }
+        }
+        val targetId = editingSchemaId ?: if (isWeekly) {
+            "pub_semanal"
+        } else {
+            "pub_${System.currentTimeMillis()}"
+        }
+        val newItem = PublishedSchemaItem(
+            id = targetId,
+            name = resolvedName,
+            templateName = publishTemplateName,
+            slots = publishSlots,
+            isRecent = true,
+            recentLabel = "Ahora"
+        )
+        publishedSchemas = listOf(newItem) + publishedSchemas.filterNot { it.id == targetId }
+        editingSchemaId = null
+        publishSchemaName = ""
+        navigateHome()
     }
 
     val navigateRepertoireWithFilter: (RepertoireFilter) -> Unit = { filter ->
@@ -113,10 +148,18 @@ fun AppNavigation() {
         composable(AppScreens.Home.route) {
             HomeScreen(
                 onWeeklySchemaClick = { title ->
+                    activeViewingSchemaSlots = null
                     navController.navigate(AppScreens.WeeklySchema.createRoute(title))
                 },
                 onPublishSchemaClick = {
+                    editingSchemaId = null
+                    publishTemplateName = SchemaMockData.templates.first().name
+                    publishSchemaName = ""
+                    publishSlots = SchemaMockData.templates.first().slots
                     navController.navigate(AppScreens.PublishSchema.route)
+                },
+                onPublishedSchemasClick = {
+                    navController.navigate(AppScreens.PublishedSchemas.route)
                 },
                 onAddSongClick = {
                     editingSongId = null
@@ -124,6 +167,37 @@ fun AppNavigation() {
                     navController.navigate(AppScreens.AddSong.route)
                 },
                 onRepertoireClick = navigateRepertoire
+            )
+        }
+
+        composable(AppScreens.PublishedSchemas.route) {
+            PublishedSchemasScreen(
+                schemas = publishedSchemas,
+                onBackClick = { navController.popBackStack() },
+                onOpenSchemaClick = { schema ->
+                    activeViewingSchemaSlots = schema.slots
+                    navController.navigate(AppScreens.WeeklySchema.createRoute(schema.name))
+                },
+                onEditSchemaClick = { schema ->
+                    editingSchemaId = schema.id
+                    publishTemplateName = schema.templateName
+                    publishSchemaName = if (schema.templateName.equals(
+                            SchemaMockData.WEEKLY_TEMPLATE_NAME,
+                            ignoreCase = true
+                        )
+                    ) {
+                        ""
+                    } else {
+                        schema.name
+                    }
+                    publishSlots = schema.slots
+                    navController.navigate(AppScreens.PublishSchema.route)
+                },
+                onDeleteSchemaConfirm = { schemaId ->
+                    publishedSchemas = publishedSchemas.filterNot { it.id == schemaId }
+                },
+                onNavigateHome = navigateHome,
+                onNavigateRepertoire = navigateRepertoire
             )
         }
 
@@ -204,6 +278,7 @@ fun AppNavigation() {
 
             WeeklySchemaScreen(
                 screenTitle = title,
+                songs = activeViewingSchemaSlots ?: SchemaMockData.weeklySchemaSongs,
                 onBackClick = { navController.popBackStack() },
                 onPresentationModeClick = { songIndex ->
                     navController.navigate(AppScreens.PresentationMode.createRoute(songIndex))
@@ -216,14 +291,19 @@ fun AppNavigation() {
         composable(AppScreens.PublishSchema.route) {
             PublishSchemaScreen(
                 selectedTemplateName = publishTemplateName,
+                schemaName = publishSchemaName,
                 slots = publishSlots,
                 onTemplateSelected = { name ->
                     publishTemplateName = name
+                    if (name.equals(SchemaMockData.WEEKLY_TEMPLATE_NAME, ignoreCase = true)) {
+                        publishSchemaName = ""
+                    }
                     val template = SchemaMockData.templates.firstOrNull { it.name == name }
                     if (template != null) {
                         publishSlots = template.slots
                     }
                 },
+                onSchemaNameChange = { publishSchemaName = it },
                 onAddSlotClick = {
                     val nextIndex = publishSlots.size + 1
                     publishSlots = publishSlots + SchemaSongSlot(
@@ -237,6 +317,7 @@ fun AppNavigation() {
                 onSlotClick = { slotIndex ->
                     navController.navigate(AppScreens.ChooseSong.createRoute(slotIndex))
                 },
+                onPublishComplete = savePublishedSchemaAndGoHome,
                 onNavigateHome = navigateHome,
                 onNavigateRepertoire = navigateRepertoire
             )
@@ -267,6 +348,7 @@ fun AppNavigation() {
                 onPreviewSongClick = { songIndex ->
                     navController.navigate(AppScreens.PresentationMode.createRoute(songIndex))
                 },
+                onPublishComplete = savePublishedSchemaAndGoHome,
                 onNavigateHome = navigateHome,
                 onNavigateRepertoire = navigateRepertoire
             )

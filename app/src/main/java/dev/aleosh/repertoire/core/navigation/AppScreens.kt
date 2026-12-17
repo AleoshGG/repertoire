@@ -12,6 +12,7 @@ sealed class AppScreens(val route: String) {
     }
 
     data object PublishSchema : AppScreens("publish_schema_screen")
+    data object PublishedSchemas : AppScreens("published_schemas_screen")
 
     data object ChooseSong : AppScreens("choose_song_screen?slotIndex={slotIndex}") {
         const val SLOT_INDEX_ARG = "slotIndex"

@@ -25,7 +25,24 @@ data class CatalogSong(
     val presentationIndex: Int = 0
 )
 
+enum class SchemaFilter(val label: String) {
+    All("Todos"),
+    Recent("Recientes")
+}
+
+@Immutable
+data class PublishedSchemaItem(
+    val id: String,
+    val name: String,
+    val templateName: String,
+    val slots: List<SchemaSongSlot>,
+    val isRecent: Boolean,
+    val recentLabel: String? = null
+)
+
 object SchemaMockData {
+    const val WEEKLY_TEMPLATE_NAME = "Esquema Semanal"
+
     val weeklySchemaSongs: List<SchemaSongSlot> = listOf(
         SchemaSongSlot("entrada", "Entrada", "Jerusalén Ciudad Santa", 0),
         SchemaSongSlot("acto_penitencial", "Acto Penitencial", "Piedad Em", 1),
@@ -45,8 +62,8 @@ object SchemaMockData {
             slots = weeklySchemaSongs.take(7)
         ),
         SchemaTemplate(
-            id = "misa_completa",
-            name = "Esquema de misa completa",
+            id = "esquema_semanal",
+            name = WEEKLY_TEMPLATE_NAME,
             slots = weeklySchemaSongs
         ),
         SchemaTemplate(
@@ -69,6 +86,47 @@ object SchemaMockData {
                 SchemaSongSlot("meditacion", "Meditación", "Nadie te ama como yo", 2),
                 SchemaSongSlot("bendicion", "Bendición", "Bendito, Bendito", 3)
             )
+        )
+    )
+
+    val publishedSchemas: List<PublishedSchemaItem> = listOf(
+        PublishedSchemaItem(
+            id = "pub_semanal",
+            name = WEEKLY_TEMPLATE_NAME,
+            templateName = WEEKLY_TEMPLATE_NAME,
+            slots = weeklySchemaSongs,
+            isRecent = true,
+            recentLabel = "Hoy"
+        ),
+        PublishedSchemaItem(
+            id = "pub_adviento",
+            name = "Misa Primer Domingo de Adviento",
+            templateName = "Esquema de misa",
+            slots = weeklySchemaSongs.take(7),
+            isRecent = true,
+            recentLabel = "Ayer"
+        ),
+        PublishedSchemaItem(
+            id = "pub_hora_santa",
+            name = "Hora Santa Jueves Eucarístico",
+            templateName = "Hora Santa",
+            slots = templates[3].slots,
+            isRecent = true,
+            recentLabel = "Hace 3 días"
+        ),
+        PublishedSchemaItem(
+            id = "pub_navidad",
+            name = "Misa de Nochebuena",
+            templateName = "Esquema de misa",
+            slots = weeklySchemaSongs.take(7),
+            isRecent = false
+        ),
+        PublishedSchemaItem(
+            id = "pub_difuntos",
+            name = "Rosario de Difuntos",
+            templateName = "Esquema de Rosario",
+            slots = templates[2].slots,
+            isRecent = false
         )
     )
 

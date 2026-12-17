@@ -57,6 +57,7 @@ fun ChooseSongScreen(
     onBackClick: () -> Unit,
     onSongSelectedForSlot: (slotId: String, songTitle: String) -> Unit,
     onPreviewSongClick: (Int) -> Unit,
+    onPublishComplete: () -> Unit,
     onNavigateHome: () -> Unit,
     onNavigateRepertoire: () -> Unit = {}
 ) {
@@ -228,7 +229,7 @@ fun ChooseSongScreen(
             MusicalPublishingOverlay(
                 onPublishFinished = {
                     isPublishing = false
-                    onNavigateHome()
+                    onPublishComplete()
                 }
             )
         }
@@ -245,6 +246,7 @@ private fun ChooseSongScreenPreview() {
             onBackClick = {},
             onSongSelectedForSlot = { _, _ -> },
             onPreviewSongClick = {},
+            onPublishComplete = {},
             onNavigateHome = {}
         )
     }
