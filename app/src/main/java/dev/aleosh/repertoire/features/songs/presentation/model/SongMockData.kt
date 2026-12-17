@@ -170,6 +170,27 @@ object SongDraftHelpers {
             )
         }
     }
+
+    fun transposeDraft(
+        draft: SongDraftState,
+        semitones: Int
+    ): SongDraftState {
+        if (semitones == 0) return draft
+        val transposedKey = if (ChordLineParser.isValidChordName(draft.musicalKey)) {
+            ChordLineParser.transposeChord(draft.musicalKey, semitones)
+        } else {
+            draft.musicalKey
+        }
+        val transposedSections = draft.sections.map { section ->
+            section.copy(
+                chordedLyrics = ChordLineParser.transposeLine(section.chordedLyrics, semitones)
+            )
+        }
+        return draft.copy(
+            musicalKey = transposedKey,
+            sections = transposedSections
+        )
+    }
 }
 
 object SongMockData {
@@ -193,9 +214,32 @@ object SongMockData {
         "Dm" to listOf("Dm", "Gm", "A7", "F", "C", "Bb", "A")
     )
 
+    private val majorTemplateFromC: List<String> = listOf("C", "F", "G", "Am", "Dm", "Em", "G7")
+    private val minorTemplateFromAm: List<String> = listOf("Am", "Dm", "E7", "C", "G", "F", "E")
+    private val rootSemitoneMap: Map<String, Int> = mapOf(
+        "C" to 0, "C#" to 1, "Db" to 1, "D" to 2, "D#" to 3, "Eb" to 3,
+        "E" to 4, "F" to 5, "F#" to 6, "Gb" to 6, "G" to 7, "G#" to 8,
+        "Ab" to 8, "A" to 9, "A#" to 10, "Bb" to 10, "B" to 11
+    )
+
     fun suggestedChordsForKey(key: String): List<String> {
-        val primary = chordsByKey[key].orEmpty()
+        val trimmedKey = key.trim()
+        val primary = chordsByKey[trimmedKey] ?: buildDynamicChordsForKey(trimmedKey)
         return (primary + commonFallbackChords).distinct()
+    }
+
+    private fun buildDynamicChordsForKey(key: String): List<String> {
+        val match = Regex("^([A-G](?:#|b)?)(m)?$").matchEntire(key) ?: return emptyList()
+        val root = match.groupValues[1]
+        val isMinor = match.groupValues[2] == "m"
+        val targetSemitone = rootSemitoneMap[root] ?: return emptyList()
+        return if (isMinor) {
+            val offset = targetSemitone - 9 // relative to A (9)
+            minorTemplateFromAm.map { ChordLineParser.transposeChord(it, offset) }
+        } else {
+            val offset = targetSemitone // relative to C (0)
+            majorTemplateFromC.map { ChordLineParser.transposeChord(it, offset) }
+        }
     }
 
     val liturgicalSeasons: List<String> = listOf(

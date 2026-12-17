@@ -12,6 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
@@ -68,10 +70,20 @@ object ChordLineParser {
         }
     }
 
+    fun isValidChordName(chord: String): Boolean {
+        val trimmed = chord.trim()
+        return trimmed.isNotEmpty() && validChordNameRegex.matches(trimmed)
+    }
+
     fun transposeLine(rawLine: String, semitones: Int): String {
         if (semitones == 0) return rawLine
         return chordRegex.replace(rawLine) { match ->
-            "[${transposeChord(match.groupValues[1], semitones)}]"
+            val token = match.groupValues[1]
+            if (isValidChordName(token)) {
+                "[${transposeChord(token, semitones)}]"
+            } else {
+                match.value
+            }
         }
     }
 
@@ -178,6 +190,46 @@ object ChordLineParser {
     }
 
     fun isValidSyntax(rawText: String): Boolean = findSyntaxErrorRanges(rawText).isEmpty()
+}
+
+internal fun measureChordLineRequiredWidthPx(
+    rawLine: String,
+    lyricStyle: TextStyle,
+    chordStyle: TextStyle,
+    minChordGapPx: Int,
+    textMeasurer: TextMeasurer
+): Int {
+    val parsed = ChordLineParser.parse(rawLine)
+    val lyricLayout = if (parsed.lyrics.isNotEmpty()) {
+        textMeasurer.measure(text = parsed.lyrics, style = lyricStyle, maxLines = 1, softWrap = false)
+    } else {
+        null
+    }
+    var maxWidth = lyricLayout?.size?.width ?: 0
+    if (parsed.chords.isEmpty()) return maxWidth
+
+    var nextMinX = 0
+    parsed.chords.forEach { item ->
+        val chordWidth = textMeasurer.measure(
+            text = item.chord,
+            style = chordStyle,
+            maxLines = 1,
+            softWrap = false
+        ).size.width
+        val rawX = when {
+            lyricLayout == null -> nextMinX
+            item.charIndex >= parsed.lyrics.length ->
+                (lyricLayout.size.width - chordWidth).coerceAtLeast(0)
+            else -> lyricLayout.getHorizontalPosition(
+                offset = item.charIndex.coerceIn(0, parsed.lyrics.length),
+                usePrimaryDirection = true
+            ).roundToInt()
+        }
+        val placedX = maxOf(rawX, nextMinX)
+        maxWidth = maxOf(maxWidth, placedX + chordWidth)
+        nextMinX = placedX + chordWidth + minChordGapPx
+    }
+    return maxWidth
 }
 
 @Composable

@@ -84,4 +84,13 @@ class ChordLineParserTest {
         )
         assertEquals("J[A]erusal[E]én c[D]iudad santa[A]", transposed)
     }
+
+    @Test
+    fun `transposeLine leaves invalid bracket tokens untouched`() {
+        val transposed = ChordLineParser.transposeLine(
+            "J[G]erusal[hola]én [C]santa",
+            semitones = 1
+        )
+        assertEquals("J[G#]erusal[hola]én [C#]santa", transposed)
+    }
 }

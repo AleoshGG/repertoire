@@ -56,4 +56,34 @@ class SongDraftHelpersTest {
         assertFalse(sections[2].isChorus)
         assertEquals("Jerusalén ciudad santa\nJerusalén celestial", sections[0].lyrics)
     }
+
+    @Test
+    fun `transposeDraft shifts musical key and all section chords up and down`() {
+        val draft = SongDraftState(
+            musicalKey = "G",
+            sections = listOf(
+                SongSection("s1", isChorus = true, lyrics = "Hola", chordedLyrics = "[G]Ho[D]la"),
+                SongSection("s2", isChorus = false, lyrics = "Mundo", chordedLyrics = "[Em]Mun[C]do")
+            )
+        )
+
+        val raised = SongDraftHelpers.transposeDraft(draft, semitones = 1)
+        assertEquals("G#", raised.musicalKey)
+        assertEquals("[G#]Ho[Eb]la", raised.sections[0].chordedLyrics)
+        assertEquals("[Fm]Mun[C#]do", raised.sections[1].chordedLyrics)
+
+        val loweredBack = SongDraftHelpers.transposeDraft(raised, semitones = -1)
+        assertEquals("G", loweredBack.musicalKey)
+        assertEquals("[G]Ho[D]la", loweredBack.sections[0].chordedLyrics)
+        assertEquals("[Em]Mun[C]do", loweredBack.sections[1].chordedLyrics)
+    }
+
+    @Test
+    fun `suggestedChordsForKey generates diatonic chords for transposed keys`() {
+        val gSharpChords = SongMockData.suggestedChordsForKey("G#")
+        assertEquals(listOf("G#", "C#", "Eb", "Fm", "Bbm", "Cm", "Eb7"), gSharpChords.take(7))
+
+        val fmChords = SongMockData.suggestedChordsForKey("Fm")
+        assertEquals(listOf("Fm", "Bbm", "C7", "G#", "Eb", "C#", "C"), fmChords.take(7))
+    }
 }

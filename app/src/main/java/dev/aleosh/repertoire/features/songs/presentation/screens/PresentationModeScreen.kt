@@ -4,7 +4,6 @@ import android.app.Activity
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -31,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -43,7 +42,7 @@ import dev.aleosh.repertoire.features.songs.presentation.components.LightInkBlac
 import dev.aleosh.repertoire.features.songs.presentation.components.LiveSessionStatus
 import dev.aleosh.repertoire.features.songs.presentation.components.PresentationBottomControlBar
 import dev.aleosh.repertoire.features.songs.presentation.components.PresentationSongHeader
-import dev.aleosh.repertoire.features.songs.presentation.components.PresentationSongSectionBlock
+import dev.aleosh.repertoire.features.songs.presentation.components.PresentationSongLyricsBody
 import dev.aleosh.repertoire.features.songs.presentation.components.PresentationTopBar
 import dev.aleosh.repertoire.features.songs.presentation.model.PresentationSong
 import dev.aleosh.repertoire.features.songs.presentation.model.SongMockData
@@ -69,6 +68,9 @@ fun PresentationModeScreen(
     val scrollState = rememberScrollState()
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
+    val configuration = LocalConfiguration.current
+    val isTablet = configuration.smallestScreenWidthDp >= TABLET_SMALLEST_WIDTH_DP
+    val maxFontSizeSp = if (isTablet) TABLET_MAX_FONT_SIZE_SP else PHONE_MAX_FONT_SIZE_SP
 
     val view = LocalView.current
     DisposableEffect(view, isLightMode) {
@@ -117,12 +119,12 @@ fun PresentationModeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 24.dp, vertical = 18.dp),
+                .padding(horizontal = if (isTablet) 32.dp else 24.dp, vertical = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(
                 modifier = Modifier
-                    .widthIn(max = 600.dp)
+                    .widthIn(max = if (isTablet) 1200.dp else 600.dp)
                     .fillMaxSize()
             ) {
                 PresentationTopBar(
@@ -161,35 +163,30 @@ fun PresentationModeScreen(
                     onResetTranspose = { semitoneOffset = 0 },
                     modifier = Modifier.padding(top = 16.dp)
                 )
-                Column(
+                PresentationSongLyricsBody(
+                    sections = currentSong.sections,
+                    isTablet = isTablet,
+                    semitoneOffset = semitoneOffset,
+                    fontSize = fontSizeSp.sp,
+                    lyricColor = lyricColor,
+                    chordColor = chordColor,
+                    scrollState = scrollState,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
                         .padding(top = 18.dp)
-                        .verticalScroll(scrollState),
-                    verticalArrangement = Arrangement.spacedBy(24.dp)
-                ) {
-                    currentSong.sections.forEach { section ->
-                        PresentationSongSectionBlock(
-                            section = section,
-                            semitoneOffset = semitoneOffset,
-                            fontSize = fontSizeSp.sp,
-                            lyricColor = lyricColor,
-                            chordColor = chordColor
-                        )
-                    }
-                }
+                )
                 PresentationBottomControlBar(
                     isLightMode = isLightMode,
                     currentIndex = currentIndex,
                     totalSongs = songs.size,
                     canZoomOut = fontSizeSp > MIN_FONT_SIZE_SP,
-                    canZoomIn = fontSizeSp < MAX_FONT_SIZE_SP,
+                    canZoomIn = fontSizeSp < maxFontSizeSp,
                     onZoomOutClick = {
                         fontSizeSp = (fontSizeSp - FONT_SIZE_STEP_SP).coerceAtLeast(MIN_FONT_SIZE_SP)
                     },
                     onZoomInClick = {
-                        fontSizeSp = (fontSizeSp + FONT_SIZE_STEP_SP).coerceAtMost(MAX_FONT_SIZE_SP)
+                        fontSizeSp = (fontSizeSp + FONT_SIZE_STEP_SP).coerceAtMost(maxFontSizeSp)
                     },
                     onPreviousSongClick = {
                         if (currentIndex > 0) currentIndex -= 1
@@ -213,12 +210,30 @@ fun PresentationModeScreen(
 
 private const val MIN_FONT_SIZE_SP = 12f
 private const val DEFAULT_FONT_SIZE_SP = 18f
-private const val MAX_FONT_SIZE_SP = 32f
+private const val PHONE_MAX_FONT_SIZE_SP = 32f
+private const val TABLET_MAX_FONT_SIZE_SP = 40f
 private const val FONT_SIZE_STEP_SP = 2f
+private const val TABLET_SMALLEST_WIDTH_DP = 600
 
-@Preview(name = "Modo Presentación - Oscuro", showBackground = true, widthDp = 428, heightDp = 926)
+@Preview(name = "Modo Presentación - Teléfono", showBackground = true, widthDp = 428, heightDp = 926)
 @Composable
 private fun PresentationModeScreenPreview() {
+    RepertoireTheme {
+        PresentationModeScreen(onBackClick = {})
+    }
+}
+
+@Preview(name = "Modo Presentación - Tableta Vertical", showBackground = true, widthDp = 800, heightDp = 1280)
+@Composable
+private fun PresentationModeTabletPortraitPreview() {
+    RepertoireTheme {
+        PresentationModeScreen(onBackClick = {})
+    }
+}
+
+@Preview(name = "Modo Presentación - Tableta Horizontal", showBackground = true, widthDp = 1280, heightDp = 800)
+@Composable
+private fun PresentationModeTabletLandscapePreview() {
     RepertoireTheme {
         PresentationModeScreen(onBackClick = {})
     }

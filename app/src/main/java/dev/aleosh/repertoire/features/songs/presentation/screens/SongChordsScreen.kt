@@ -98,6 +98,24 @@ fun SongChordsScreen(
         }
     }
 
+    fun transposeSong(semitones: Int) {
+        val syncedSections = sections.mapIndexed { idx, section ->
+            if (idx == safeIndex) section.copy(chordedLyrics = textFieldValue.text) else section
+        }
+        val transposedDraft = SongDraftHelpers.transposeDraft(
+            draft = draft.copy(sections = syncedSections),
+            semitones = semitones
+        )
+        val transposedText = transposedDraft.sections[safeIndex].chordedLyrics
+        val clampedStart = textFieldValue.selection.start.coerceIn(0, transposedText.length)
+        val clampedEnd = textFieldValue.selection.end.coerceIn(0, transposedText.length)
+        textFieldValue = textFieldValue.copy(
+            text = transposedText,
+            selection = TextRange(clampedStart, clampedEnd)
+        )
+        onDraftChange(transposedDraft)
+    }
+
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
@@ -176,6 +194,8 @@ fun SongChordsScreen(
                             SongDraftHelpers.insertChordAtSelection(textFieldValue, chord = chord)
                         )
                     },
+                    onTransposeDownClick = { transposeSong(-1) },
+                    onTransposeUpClick = { transposeSong(1) },
                     modifier = Modifier.padding(top = 12.dp)
                 )
                 ChordTextFieldEditor(

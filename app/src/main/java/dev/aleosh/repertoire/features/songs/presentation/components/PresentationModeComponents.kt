@@ -6,19 +6,23 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -56,7 +60,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -64,7 +70,9 @@ import androidx.compose.ui.unit.sp
 import dev.aleosh.repertoire.core.ui.components.ChordLineParser
 import dev.aleosh.repertoire.core.ui.components.ChordLyricLine
 import dev.aleosh.repertoire.core.ui.components.RepertoireOutlinedTextField
+import dev.aleosh.repertoire.core.ui.components.measureChordLineRequiredWidthPx
 import dev.aleosh.repertoire.features.songs.presentation.model.SongSection
+import kotlin.math.abs
 
 enum class LiveSessionStatus {
     Inactive,
@@ -481,6 +489,202 @@ fun PresentationSongSectionBlock(
                 lyricColor = lyricColor,
                 chordColor = chordColor
             )
+        }
+    }
+}
+
+internal object PresentationLayoutHelper {
+    private const val MIN_SINGLE_SECTION_LINES_FOR_SPLIT = 6
+
+    fun shouldUseTwoColumns(
+        isTablet: Boolean,
+        availableWidthPx: Int,
+        columnGapPx: Int,
+        maxLineWidthPx: Int,
+        sectionCount: Int,
+        totalLineCount: Int
+    ): Boolean {
+        if (!isTablet) return false
+        if (sectionCount < 2 && totalLineCount < MIN_SINGLE_SECTION_LINES_FOR_SPLIT) return false
+        val columnWidthPx = (availableWidthPx - columnGapPx) / 2
+        if (columnWidthPx <= 0) return false
+        return maxLineWidthPx <= columnWidthPx
+    }
+
+    fun splitSectionsIntoTwoColumns(
+        sections: List<SongSection>
+    ): Pair<List<SongSection>, List<SongSection>> {
+        if (sections.isEmpty()) return emptyList<SongSection>() to emptyList()
+        if (sections.size == 1) {
+            val section = sections.first()
+            val nonBlankLines = section.chordedLyrics.lines().filter { it.isNotBlank() }
+            if (nonBlankLines.size < MIN_SINGLE_SECTION_LINES_FOR_SPLIT) {
+                return sections to emptyList()
+            }
+            val splitPoint = (nonBlankLines.size + 1) / 2
+            val leftSection = section.copy(
+                id = "${section.id}_col1",
+                chordedLyrics = nonBlankLines.take(splitPoint).joinToString("\n")
+            )
+            val rightSection = section.copy(
+                id = "${section.id}_col2",
+                chordedLyrics = nonBlankLines.drop(splitPoint).joinToString("\n")
+            )
+            return listOf(leftSection) to listOf(rightSection)
+        }
+
+        val weights = sections.map { section ->
+            section.chordedLyrics.lines().count { it.isNotBlank() }.coerceAtLeast(1) + 1
+        }
+        val totalWeight = weights.sum()
+        var bestSplit = 1
+        var bestDiff = Int.MAX_VALUE
+        var leftWeight = 0
+
+        for (index in 0 until sections.lastIndex) {
+            leftWeight += weights[index]
+            val diff = abs(totalWeight - 2 * leftWeight)
+            if (diff < bestDiff) {
+                bestDiff = diff
+                bestSplit = index + 1
+            }
+        }
+        return sections.subList(0, bestSplit) to sections.subList(bestSplit, sections.size)
+    }
+}
+
+@Composable
+fun PresentationSongLyricsBody(
+    sections: List<SongSection>,
+    isTablet: Boolean,
+    semitoneOffset: Int,
+    fontSize: TextUnit,
+    lyricColor: Color,
+    chordColor: Color,
+    scrollState: ScrollState,
+    modifier: Modifier = Modifier
+) {
+    val density = LocalDensity.current
+    val textMeasurer = rememberTextMeasurer()
+    val baseTitleMedium = MaterialTheme.typography.titleMedium
+    val columnGapDp = 32.dp
+    val columnGapPx = with(density) { columnGapDp.roundToPx() }
+    val minChordGapPx = with(density) { 10.dp.roundToPx() }
+
+    val (maxLineWidthPx, totalLineCount) = remember(
+        sections,
+        semitoneOffset,
+        fontSize,
+        baseTitleMedium,
+        minChordGapPx
+    ) {
+        val chorusLyricStyle = baseTitleMedium.copy(
+            fontSize = fontSize,
+            lineHeight = fontSize * 1.35f,
+            fontWeight = FontWeight.Bold
+        )
+        val verseLyricStyle = baseTitleMedium.copy(
+            fontSize = fontSize,
+            lineHeight = fontSize * 1.35f,
+            fontWeight = FontWeight.Normal
+        )
+        val chordStyle = baseTitleMedium.copy(
+            fontSize = fontSize,
+            lineHeight = fontSize * 1.25f,
+            fontWeight = FontWeight.SemiBold
+        )
+        var maxWidth = 0
+        var lineCount = 0
+        sections.forEach { section ->
+            val lyricStyle = if (section.isChorus) chorusLyricStyle else verseLyricStyle
+            section.chordedLyrics
+                .lines()
+                .filter { it.isNotBlank() }
+                .forEach { rawLine ->
+                    lineCount++
+                    val transposed = ChordLineParser.transposeLine(rawLine, semitoneOffset)
+                    val requiredWidth = measureChordLineRequiredWidthPx(
+                        rawLine = transposed,
+                        lyricStyle = lyricStyle,
+                        chordStyle = chordStyle,
+                        minChordGapPx = minChordGapPx,
+                        textMeasurer = textMeasurer
+                    )
+                    if (requiredWidth > maxWidth) {
+                        maxWidth = requiredWidth
+                    }
+                }
+        }
+        maxWidth to lineCount
+    }
+
+    BoxWithConstraints(modifier = modifier) {
+        val useTwoColumns = PresentationLayoutHelper.shouldUseTwoColumns(
+            isTablet = isTablet,
+            availableWidthPx = constraints.maxWidth,
+            columnGapPx = columnGapPx,
+            maxLineWidthPx = maxLineWidthPx,
+            sectionCount = sections.size,
+            totalLineCount = totalLineCount
+        )
+
+        if (useTwoColumns) {
+            val (leftSections, rightSections) = remember(sections) {
+                PresentationLayoutHelper.splitSectionsIntoTwoColumns(sections)
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(scrollState),
+                horizontalArrangement = Arrangement.spacedBy(columnGapDp),
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(24.dp)
+                ) {
+                    leftSections.forEach { section ->
+                        PresentationSongSectionBlock(
+                            section = section,
+                            semitoneOffset = semitoneOffset,
+                            fontSize = fontSize,
+                            lyricColor = lyricColor,
+                            chordColor = chordColor
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(24.dp)
+                ) {
+                    rightSections.forEach { section ->
+                        PresentationSongSectionBlock(
+                            section = section,
+                            semitoneOffset = semitoneOffset,
+                            fontSize = fontSize,
+                            lyricColor = lyricColor,
+                            chordColor = chordColor
+                        )
+                    }
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(scrollState),
+                verticalArrangement = Arrangement.spacedBy(24.dp)
+            ) {
+                sections.forEach { section ->
+                    PresentationSongSectionBlock(
+                        section = section,
+                        semitoneOffset = semitoneOffset,
+                        fontSize = fontSize,
+                        lyricColor = lyricColor,
+                        chordColor = chordColor
+                    )
+                }
+            }
         }
     }
 }
