@@ -27,7 +27,8 @@ data class CatalogSong(
 
 enum class SchemaFilter(val label: String) {
     All("Todos"),
-    Recent("Recientes")
+    Recent("Recientes"),
+    ToRehearse("Por Ensayar")
 }
 
 @Immutable
@@ -37,7 +38,9 @@ data class PublishedSchemaItem(
     val templateName: String,
     val slots: List<SchemaSongSlot>,
     val isRecent: Boolean,
-    val recentLabel: String? = null
+    val recentLabel: String? = null,
+    val needsRehearsal: Boolean = false,
+    val rehearsalLabel: String? = null
 )
 
 object SchemaMockData {
@@ -96,7 +99,9 @@ object SchemaMockData {
             templateName = WEEKLY_TEMPLATE_NAME,
             slots = weeklySchemaSongs,
             isRecent = true,
-            recentLabel = "Hoy"
+            recentLabel = "Hoy",
+            needsRehearsal = true,
+            rehearsalLabel = "Domingo 10:00 AM"
         ),
         PublishedSchemaItem(
             id = "pub_adviento",
@@ -104,7 +109,9 @@ object SchemaMockData {
             templateName = "Esquema de misa",
             slots = weeklySchemaSongs.take(7),
             isRecent = true,
-            recentLabel = "Ayer"
+            recentLabel = "Ayer",
+            needsRehearsal = true,
+            rehearsalLabel = "Próximo domingo"
         ),
         PublishedSchemaItem(
             id = "pub_hora_santa",
@@ -112,21 +119,25 @@ object SchemaMockData {
             templateName = "Hora Santa",
             slots = templates[3].slots,
             isRecent = true,
-            recentLabel = "Hace 3 días"
+            recentLabel = "Hace 3 días",
+            needsRehearsal = true,
+            rehearsalLabel = "Jueves 7:00 PM"
         ),
         PublishedSchemaItem(
             id = "pub_navidad",
             name = "Misa de Nochebuena",
             templateName = "Esquema de misa",
             slots = weeklySchemaSongs.take(7),
-            isRecent = false
+            isRecent = false,
+            needsRehearsal = false
         ),
         PublishedSchemaItem(
             id = "pub_difuntos",
             name = "Rosario de Difuntos",
             templateName = "Esquema de Rosario",
             slots = templates[2].slots,
-            isRecent = false
+            isRecent = false,
+            needsRehearsal = false
         )
     )
 

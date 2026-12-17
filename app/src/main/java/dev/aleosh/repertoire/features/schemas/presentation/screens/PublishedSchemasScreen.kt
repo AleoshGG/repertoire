@@ -40,10 +40,11 @@ fun PublishedSchemasScreen(
     onEditSchemaClick: (PublishedSchemaItem) -> Unit,
     onDeleteSchemaConfirm: (String) -> Unit,
     onNavigateHome: () -> Unit,
+    initialFilter: SchemaFilter = SchemaFilter.All,
     onNavigateRepertoire: () -> Unit = {}
 ) {
     var selectedNavItem by rememberSaveable { mutableStateOf(HomeNavigationItem.Home) }
-    var selectedFilter by rememberSaveable { mutableStateOf(SchemaFilter.All) }
+    var selectedFilter by rememberSaveable(initialFilter) { mutableStateOf(initialFilter) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var pendingDeleteSchema by remember { mutableStateOf<PublishedSchemaItem?>(null) }
 
@@ -51,6 +52,7 @@ fun PublishedSchemasScreen(
         val byFilter = when (selectedFilter) {
             SchemaFilter.All -> schemas
             SchemaFilter.Recent -> schemas.filter { it.isRecent }
+            SchemaFilter.ToRehearse -> schemas.filter { it.needsRehearsal }
         }
         if (searchQuery.isBlank()) {
             byFilter

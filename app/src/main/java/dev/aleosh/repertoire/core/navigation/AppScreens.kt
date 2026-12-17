@@ -12,7 +12,15 @@ sealed class AppScreens(val route: String) {
     }
 
     data object PublishSchema : AppScreens("publish_schema_screen")
-    data object PublishedSchemas : AppScreens("published_schemas_screen")
+
+    data object PublishedSchemas : AppScreens("published_schemas_screen?filter={filter}") {
+        const val FILTER_ARG = "filter"
+        const val FILTER_ALL = "all"
+        const val FILTER_RECENT = "recent"
+        const val FILTER_TO_REHEARSE = "to_rehearse"
+        fun createRoute(filter: String = FILTER_ALL): String =
+            "published_schemas_screen?filter=$filter"
+    }
 
     data object ChooseSong : AppScreens("choose_song_screen?slotIndex={slotIndex}") {
         const val SLOT_INDEX_ARG = "slotIndex"

@@ -17,20 +17,26 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.aleosh.repertoire.core.theme.RepertoireTheme
 import dev.aleosh.repertoire.features.home.presentation.components.HomeAdaptiveNavigationLayout
 import dev.aleosh.repertoire.features.home.presentation.components.HomeDirectorSection
 import dev.aleosh.repertoire.features.home.presentation.components.HomeHeader
 import dev.aleosh.repertoire.features.home.presentation.components.HomeNavigationItem
+import dev.aleosh.repertoire.features.home.presentation.components.HomeRehearsalSection
 import dev.aleosh.repertoire.features.home.presentation.components.HomeSearchBar
 import dev.aleosh.repertoire.features.home.presentation.components.HomeSongSchemesSection
 import dev.aleosh.repertoire.features.home.presentation.components.HomeWeeklySchemeButton
 
 @Composable
 fun HomeScreen(
+    isDirector: Boolean = true,
+    pendingRehearsalCount: Int = 3,
     onWeeklySchemaClick: (String) -> Unit = {},
     onPublishSchemaClick: () -> Unit = {},
     onPublishedSchemasClick: () -> Unit = {},
+    onRehearsalSchemasClick: () -> Unit = {},
     onAddSongClick: () -> Unit = {},
     onRepertoireClick: () -> Unit = {}
 ) {
@@ -86,6 +92,7 @@ fun HomeScreen(
                             "Añadir canto" -> onAddSongClick()
                             "Publicar esquema" -> onPublishSchemaClick()
                             "Esquemas" -> onPublishedSchemasClick()
+                            "Esquemas de ensayo" -> onRehearsalSchemasClick()
                             "Adviento", "Navidad", "Difunto" ->
                                 onWeeklySchemaClick("Esquema de $option")
                         }
@@ -99,10 +106,19 @@ fun HomeScreen(
                         .homeContentWidth()
                         .padding(top = 18.dp)
                 )
-                HomeDirectorSection(
-                    onAddSongClick = onAddSongClick,
-                    onFirstOptionClick = onPublishSchemaClick,
-                    onSecondOptionClick = onPublishedSchemasClick,
+                if (isDirector) {
+                    HomeDirectorSection(
+                        onAddSongClick = onAddSongClick,
+                        onFirstOptionClick = onPublishSchemaClick,
+                        onSecondOptionClick = onPublishedSchemasClick,
+                        modifier = Modifier
+                            .homeContentWidth()
+                            .padding(top = 32.dp)
+                    )
+                }
+                HomeRehearsalSection(
+                    pendingCount = pendingRehearsalCount,
+                    onStartRehearsalClick = onRehearsalSchemasClick,
                     modifier = Modifier
                         .homeContentWidth()
                         .padding(top = 32.dp)
@@ -124,6 +140,7 @@ private fun Modifier.homeContentWidth(): Modifier =
 
 private val HomeSearchOptions = listOf(
     "Esquema semanal",
+    "Esquemas de ensayo",
     "Añadir canto",
     "Publicar esquema",
     "Esquemas",
@@ -131,3 +148,19 @@ private val HomeSearchOptions = listOf(
     "Navidad",
     "Difunto"
 )
+
+@Preview(name = "Home - Usuario normal", showBackground = true, widthDp = 428, heightDp = 926)
+@Composable
+private fun HomeScreenRegularUserPreview() {
+    RepertoireTheme {
+        HomeScreen(isDirector = false)
+    }
+}
+
+@Preview(name = "Home - Director", showBackground = true, widthDp = 428, heightDp = 1060)
+@Composable
+private fun HomeScreenDirectorPreview() {
+    RepertoireTheme {
+        HomeScreen(isDirector = true)
+    }
+}

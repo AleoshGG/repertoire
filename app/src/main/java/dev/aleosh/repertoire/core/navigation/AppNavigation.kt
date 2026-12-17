@@ -14,6 +14,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dev.aleosh.repertoire.features.home.presentation.screens.HomeScreen
 import dev.aleosh.repertoire.features.schemas.presentation.model.PublishedSchemaItem
+import dev.aleosh.repertoire.features.schemas.presentation.model.SchemaFilter
 import dev.aleosh.repertoire.features.schemas.presentation.model.SchemaMockData
 import dev.aleosh.repertoire.features.schemas.presentation.model.SchemaSongSlot
 import dev.aleosh.repertoire.features.schemas.presentation.screens.ChooseSongScreen
@@ -99,7 +100,9 @@ fun AppNavigation() {
             templateName = publishTemplateName,
             slots = publishSlots,
             isRecent = true,
-            recentLabel = "Ahora"
+            recentLabel = "Ahora",
+            needsRehearsal = true,
+            rehearsalLabel = "Por ensayar"
         )
         publishedSchemas = listOf(newItem) + publishedSchemas.filterNot { it.id == targetId }
         editingSchemaId = null
@@ -147,6 +150,7 @@ fun AppNavigation() {
     ) {
         composable(AppScreens.Home.route) {
             HomeScreen(
+                pendingRehearsalCount = publishedSchemas.count { it.needsRehearsal },
                 onWeeklySchemaClick = { title ->
                     activeViewingSchemaSlots = null
                     navController.navigate(AppScreens.WeeklySchema.createRoute(title))
@@ -159,7 +163,14 @@ fun AppNavigation() {
                     navController.navigate(AppScreens.PublishSchema.route)
                 },
                 onPublishedSchemasClick = {
-                    navController.navigate(AppScreens.PublishedSchemas.route)
+                    navController.navigate(
+                        AppScreens.PublishedSchemas.createRoute(AppScreens.PublishedSchemas.FILTER_ALL)
+                    )
+                },
+                onRehearsalSchemasClick = {
+                    navController.navigate(
+                        AppScreens.PublishedSchemas.createRoute(AppScreens.PublishedSchemas.FILTER_TO_REHEARSE)
+                    )
                 },
                 onAddSongClick = {
                     editingSongId = null
@@ -170,9 +181,27 @@ fun AppNavigation() {
             )
         }
 
-        composable(AppScreens.PublishedSchemas.route) {
+        composable(
+            route = AppScreens.PublishedSchemas.route,
+            arguments = listOf(
+                navArgument(AppScreens.PublishedSchemas.FILTER_ARG) {
+                    type = NavType.StringType
+                    defaultValue = AppScreens.PublishedSchemas.FILTER_ALL
+                }
+            )
+        ) { backStackEntry ->
+            val filterArg = backStackEntry.arguments
+                ?.getString(AppScreens.PublishedSchemas.FILTER_ARG)
+                ?: AppScreens.PublishedSchemas.FILTER_ALL
+            val initialFilter = when (filterArg) {
+                AppScreens.PublishedSchemas.FILTER_RECENT -> SchemaFilter.Recent
+                AppScreens.PublishedSchemas.FILTER_TO_REHEARSE -> SchemaFilter.ToRehearse
+                else -> SchemaFilter.All
+            }
+
             PublishedSchemasScreen(
                 schemas = publishedSchemas,
+                initialFilter = initialFilter,
                 onBackClick = { navController.popBackStack() },
                 onOpenSchemaClick = { schema ->
                     activeViewingSchemaSlots = schema.slots

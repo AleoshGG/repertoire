@@ -184,14 +184,17 @@ fun PublishedSchemasFilterSegmentedControl(
             ) {
                 Text(
                     text = filter.label,
+                    modifier = Modifier.padding(horizontal = 4.dp),
                     color = if (selected) {
                         MaterialTheme.colorScheme.onPrimary
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                    fontSize = 13.sp,
+                    fontSize = 12.sp,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -215,10 +218,10 @@ fun PublishedSchemasListSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = if (selectedFilter == SchemaFilter.All) {
-                    "Todos los esquemas"
-                } else {
-                    "Esquemas recientes"
+                text = when (selectedFilter) {
+                    SchemaFilter.All -> "Todos los esquemas"
+                    SchemaFilter.Recent -> "Esquemas recientes"
+                    SchemaFilter.ToRehearse -> "Esquemas por ensayar"
                 },
                 color = MaterialTheme.colorScheme.onBackground,
                 fontSize = 16.sp,
@@ -233,10 +236,12 @@ fun PublishedSchemasListSection(
 
         if (schemas.isEmpty()) {
             Text(
-                text = if (searchQuery.isNotBlank()) {
-                    "No se encontraron esquemas para \"$searchQuery\""
-                } else {
-                    "Aún no hay esquemas publicados"
+                text = when {
+                    searchQuery.isNotBlank() ->
+                        "No se encontraron esquemas para \"$searchQuery\""
+                    selectedFilter == SchemaFilter.ToRehearse ->
+                        "No tienes esquemas pendientes por ensayar"
+                    else -> "Aún no hay esquemas publicados"
                 },
                 modifier = Modifier.padding(top = 20.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -280,9 +285,16 @@ private fun PublishedSchemaListItem(
     var menuExpanded by remember { mutableStateOf(false) }
 
     val subtitle = buildString {
-        if (selectedFilter == SchemaFilter.Recent && !schema.recentLabel.isNullOrBlank()) {
-            append(schema.recentLabel)
-            append(" • ")
+        when (selectedFilter) {
+            SchemaFilter.Recent -> if (!schema.recentLabel.isNullOrBlank()) {
+                append(schema.recentLabel)
+                append(" • ")
+            }
+            SchemaFilter.ToRehearse -> if (!schema.rehearsalLabel.isNullOrBlank()) {
+                append(schema.rehearsalLabel)
+                append(" • ")
+            }
+            SchemaFilter.All -> Unit
         }
         append(schema.templateName)
         append(" • ")
