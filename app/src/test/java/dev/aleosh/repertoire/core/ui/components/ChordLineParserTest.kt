@@ -63,4 +63,25 @@ class ChordLineParserTest {
             ChordLineParser.findSyntaxErrorRanges("J[[G]erusalén")
         )
     }
+
+    @Test
+    fun `transposeChord shifts simple, extended, and slash chords accurately`() {
+        assertEquals("G#", ChordLineParser.transposeChord("G", 1))
+        assertEquals("A", ChordLineParser.transposeChord("G", 2))
+        assertEquals("F#", ChordLineParser.transposeChord("G", -1))
+        assertEquals("C", ChordLineParser.transposeChord("B", 1))
+        assertEquals("B", ChordLineParser.transposeChord("C", -1))
+        assertEquals("F#m7", ChordLineParser.transposeChord("Em7", 2))
+        assertEquals("A/C#", ChordLineParser.transposeChord("G/B", 2))
+        assertEquals("E/G#", ChordLineParser.transposeChord("D/F#", 2))
+    }
+
+    @Test
+    fun `transposeLine preserves lyrics and shifts every bracketed chord`() {
+        val transposed = ChordLineParser.transposeLine(
+            "J[G]erusal[D]én c[C]iudad santa[G]",
+            semitones = 2
+        )
+        assertEquals("J[A]erusal[E]én c[D]iudad santa[A]", transposed)
+    }
 }

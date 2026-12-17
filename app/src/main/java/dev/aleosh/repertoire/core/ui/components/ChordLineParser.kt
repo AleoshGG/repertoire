@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -34,6 +35,54 @@ object ChordLineParser {
     private val validChordNameRegex = Regex(
         "^[A-G](#|b)?(m|maj|min|dim|aug|sus|add)?([0-9]{1,2})?(sus[24]|add[0-9]{1,2}|maj[0-9]{1,2}|b5|#5|b9|#9|dim|aug)?(/[A-G](#|b)?)?$"
     )
+    private val chromaticScale = listOf(
+        "C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"
+    )
+    private val noteToSemitone = mapOf(
+        "C" to 0, "B#" to 0,
+        "C#" to 1, "Db" to 1,
+        "D" to 2,
+        "D#" to 3, "Eb" to 3,
+        "E" to 4, "Fb" to 4,
+        "F" to 5, "E#" to 5,
+        "F#" to 6, "Gb" to 6,
+        "G" to 7,
+        "G#" to 8, "Ab" to 8,
+        "A" to 9,
+        "A#" to 10, "Bb" to 10,
+        "B" to 11, "Cb" to 11
+    )
+    private val rootTokenRegex = Regex("^([A-G](?:#|b)?)(.*)$")
+
+    fun transposeChord(chord: String, semitones: Int): String {
+        val trimmed = chord.trim()
+        if (semitones == 0 || trimmed.isEmpty()) return trimmed
+
+        val slashIndex = trimmed.indexOf('/')
+        return if (slashIndex != -1) {
+            val mainPart = transposeSingleRoot(trimmed.substring(0, slashIndex), semitones)
+            val bassPart = transposeSingleRoot(trimmed.substring(slashIndex + 1), semitones)
+            "$mainPart/$bassPart"
+        } else {
+            transposeSingleRoot(trimmed, semitones)
+        }
+    }
+
+    fun transposeLine(rawLine: String, semitones: Int): String {
+        if (semitones == 0) return rawLine
+        return chordRegex.replace(rawLine) { match ->
+            "[${transposeChord(match.groupValues[1], semitones)}]"
+        }
+    }
+
+    private fun transposeSingleRoot(token: String, semitones: Int): String {
+        val match = rootTokenRegex.matchEntire(token) ?: return token
+        val root = match.groupValues[1]
+        val suffix = match.groupValues[2]
+        val baseIndex = noteToSemitone[root] ?: return token
+        val shiftedIndex = ((baseIndex + semitones) % 12 + 12) % 12
+        return chromaticScale[shiftedIndex] + suffix
+    }
 
     fun parse(rawLine: String): ParsedChordLine {
         val lyricsBuilder = StringBuilder()
@@ -136,7 +185,9 @@ fun ChordLyricLine(
     rawLine: String,
     isChorus: Boolean,
     modifier: Modifier = Modifier,
-    fontSize: TextUnit = 19.sp
+    fontSize: TextUnit = 19.sp,
+    lyricColor: Color = MaterialTheme.colorScheme.onBackground,
+    chordColor: Color = MaterialTheme.colorScheme.primary
 ) {
     val parsed = remember(rawLine) { ChordLineParser.parse(rawLine) }
     val textMeasurer = rememberTextMeasurer()
@@ -146,13 +197,13 @@ fun ChordLyricLine(
         fontSize = fontSize,
         lineHeight = fontSize * 1.35f,
         fontWeight = if (isChorus) FontWeight.Bold else FontWeight.Normal,
-        color = MaterialTheme.colorScheme.onBackground
+        color = lyricColor
     )
     val chordStyle = MaterialTheme.typography.titleMedium.copy(
         fontSize = fontSize,
         lineHeight = fontSize * 1.25f,
-        fontWeight = FontWeight.Normal,
-        color = MaterialTheme.colorScheme.primary
+        fontWeight = FontWeight.SemiBold,
+        color = chordColor
     )
 
     val chordRowHeight = with(density) { (fontSize * 1.25f).toDp() }

@@ -1,7 +1,11 @@
 package dev.aleosh.repertoire.features.songs.presentation.screens
 
+import android.app.Activity
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,23 +15,39 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import dev.aleosh.repertoire.core.theme.RepertoireTheme
-import dev.aleosh.repertoire.core.ui.components.RepertoireBackTopBar
-import dev.aleosh.repertoire.core.ui.components.RepertoireSectionHeader
-import dev.aleosh.repertoire.features.songs.presentation.components.NextSongActionBar
+import dev.aleosh.repertoire.features.songs.presentation.components.JoinLiveSessionDialog
+import dev.aleosh.repertoire.features.songs.presentation.components.LightChordRed
+import dev.aleosh.repertoire.features.songs.presentation.components.LightInkBlack
+import dev.aleosh.repertoire.features.songs.presentation.components.LiveSessionStatus
+import dev.aleosh.repertoire.features.songs.presentation.components.PresentationBottomControlBar
+import dev.aleosh.repertoire.features.songs.presentation.components.PresentationSongHeader
 import dev.aleosh.repertoire.features.songs.presentation.components.PresentationSongSectionBlock
+import dev.aleosh.repertoire.features.songs.presentation.components.PresentationTopBar
 import dev.aleosh.repertoire.features.songs.presentation.model.PresentationSong
 import dev.aleosh.repertoire.features.songs.presentation.model.SongMockData
+import kotlinx.coroutines.launch
 
 @Composable
 fun PresentationModeScreen(
@@ -39,63 +59,164 @@ fun PresentationModeScreen(
     var currentIndex by rememberSaveable(safeInitialIndex) {
         mutableIntStateOf(safeInitialIndex)
     }
+    var isLightMode by rememberSaveable { mutableStateOf(false) }
+    var semitoneOffset by rememberSaveable { mutableIntStateOf(0) }
+    var fontSizeSp by rememberSaveable { mutableFloatStateOf(DEFAULT_FONT_SIZE_SP) }
+    var liveStatus by rememberSaveable { mutableStateOf(LiveSessionStatus.Inactive) }
+    var showJoinLiveDialog by rememberSaveable { mutableStateOf(false) }
+
     val currentSong = songs.getOrElse(currentIndex) { SongMockData.presentationSongs.first() }
     val scrollState = rememberScrollState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+
+    val view = LocalView.current
+    DisposableEffect(view, isLightMode) {
+        val window = (view.context as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        controller?.isAppearanceLightStatusBars = isLightMode
+        controller?.isAppearanceLightNavigationBars = isLightMode
+        onDispose {
+            controller?.isAppearanceLightStatusBars = false
+            controller?.isAppearanceLightNavigationBars = false
+        }
+    }
 
     LaunchedEffect(currentIndex) {
         scrollState.scrollTo(0)
+        semitoneOffset = 0
     }
 
-    Column(
+    if (showJoinLiveDialog) {
+        JoinLiveSessionDialog(
+            onDismiss = { showJoinLiveDialog = false },
+            onConfirmJoin = { code ->
+                showJoinLiveDialog = false
+                liveStatus = LiveSessionStatus.Joined
+                coroutineScope.launch {
+                    snackbarHostState.showSnackbar("Conectado a la sesión en vivo ($code)")
+                }
+            }
+        )
+    }
+
+    val backgroundColor by animateColorAsState(
+        targetValue = if (isLightMode) Color.White else MaterialTheme.colorScheme.background,
+        animationSpec = tween(durationMillis = 220),
+        label = "presentation background"
+    )
+    val lyricColor = if (isLightMode) LightInkBlack else MaterialTheme.colorScheme.onBackground
+    val chordColor = if (isLightMode) LightChordRed else MaterialTheme.colorScheme.primary
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(backgroundColor)
             .safeDrawingPadding()
-            .padding(horizontal = 32.dp, vertical = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Column(
             modifier = Modifier
-                .widthIn(max = 600.dp)
                 .fillMaxSize()
+                .padding(horizontal = 24.dp, vertical = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            RepertoireBackTopBar(
-                title = "Modo Presentación",
-                onBackClick = onBackClick
-            )
-            RepertoireSectionHeader(
-                title = currentSong.title,
-                subtitle = currentSong.categoryLabel,
-                modifier = Modifier.padding(top = 18.dp)
-            )
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(top = 20.dp)
-                    .verticalScroll(scrollState),
-                verticalArrangement = Arrangement.spacedBy(24.dp)
+                    .widthIn(max = 600.dp)
+                    .fillMaxSize()
             ) {
-                currentSong.sections.forEach { section ->
-                    PresentationSongSectionBlock(section = section)
-                }
-            }
-            NextSongActionBar(
-                hasNextSong = currentIndex < songs.lastIndex,
-                onNextSongClick = {
-                    currentIndex = if (currentIndex < songs.lastIndex) {
-                        currentIndex + 1
-                    } else {
-                        0
+                PresentationTopBar(
+                    isLightMode = isLightMode,
+                    semitoneOffset = semitoneOffset,
+                    liveStatus = liveStatus,
+                    onBackClick = onBackClick,
+                    onStartLiveClick = {
+                        liveStatus = LiveSessionStatus.Hosting
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar("Sesión en vivo iniciada • Código: CORO-42")
+                        }
+                    },
+                    onJoinLiveClick = { showJoinLiveDialog = true },
+                    onLeaveLiveClick = {
+                        liveStatus = LiveSessionStatus.Inactive
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar("Saliste de la sesión en vivo")
+                        }
+                    },
+                    onToggleLightMode = { isLightMode = !isLightMode },
+                    onTransposeUp = {
+                        semitoneOffset = if (semitoneOffset >= 11) 0 else semitoneOffset + 1
+                    },
+                    onTransposeDown = {
+                        semitoneOffset = if (semitoneOffset <= -11) 0 else semitoneOffset - 1
+                    },
+                    onResetTranspose = { semitoneOffset = 0 }
+                )
+                PresentationSongHeader(
+                    title = currentSong.title,
+                    subtitle = currentSong.categoryLabel,
+                    isLightMode = isLightMode,
+                    semitoneOffset = semitoneOffset,
+                    liveStatus = liveStatus,
+                    onResetTranspose = { semitoneOffset = 0 },
+                    modifier = Modifier.padding(top = 16.dp)
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(top = 18.dp)
+                        .verticalScroll(scrollState),
+                    verticalArrangement = Arrangement.spacedBy(24.dp)
+                ) {
+                    currentSong.sections.forEach { section ->
+                        PresentationSongSectionBlock(
+                            section = section,
+                            semitoneOffset = semitoneOffset,
+                            fontSize = fontSizeSp.sp,
+                            lyricColor = lyricColor,
+                            chordColor = chordColor
+                        )
                     }
-                },
-                modifier = Modifier.padding(top = 16.dp)
-            )
+                }
+                PresentationBottomControlBar(
+                    isLightMode = isLightMode,
+                    currentIndex = currentIndex,
+                    totalSongs = songs.size,
+                    canZoomOut = fontSizeSp > MIN_FONT_SIZE_SP,
+                    canZoomIn = fontSizeSp < MAX_FONT_SIZE_SP,
+                    onZoomOutClick = {
+                        fontSizeSp = (fontSizeSp - FONT_SIZE_STEP_SP).coerceAtLeast(MIN_FONT_SIZE_SP)
+                    },
+                    onZoomInClick = {
+                        fontSizeSp = (fontSizeSp + FONT_SIZE_STEP_SP).coerceAtMost(MAX_FONT_SIZE_SP)
+                    },
+                    onPreviousSongClick = {
+                        if (currentIndex > 0) currentIndex -= 1
+                    },
+                    onNextSongClick = {
+                        if (currentIndex < songs.lastIndex) currentIndex += 1
+                    },
+                    modifier = Modifier.padding(top = 14.dp)
+                )
+            }
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 68.dp, start = 16.dp, end = 16.dp)
+        )
     }
 }
 
-@Preview(name = "Modo Presentación", showBackground = true, widthDp = 428, heightDp = 926)
+private const val MIN_FONT_SIZE_SP = 12f
+private const val DEFAULT_FONT_SIZE_SP = 18f
+private const val MAX_FONT_SIZE_SP = 32f
+private const val FONT_SIZE_STEP_SP = 2f
+
+@Preview(name = "Modo Presentación - Oscuro", showBackground = true, widthDp = 428, heightDp = 926)
 @Composable
 private fun PresentationModeScreenPreview() {
     RepertoireTheme {
