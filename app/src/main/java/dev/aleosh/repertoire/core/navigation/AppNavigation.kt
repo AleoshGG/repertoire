@@ -18,11 +18,14 @@ import dev.aleosh.repertoire.features.schemas.presentation.screens.ChooseSongScr
 import dev.aleosh.repertoire.features.schemas.presentation.screens.PublishSchemaScreen
 import dev.aleosh.repertoire.features.schemas.presentation.screens.WeeklySchemaScreen
 import dev.aleosh.repertoire.features.songs.presentation.model.AutoSaveStatus
+import dev.aleosh.repertoire.features.songs.presentation.model.RepertoireFilter
 import dev.aleosh.repertoire.features.songs.presentation.model.SongDraftState
+import dev.aleosh.repertoire.features.songs.presentation.model.SongMockData
 import dev.aleosh.repertoire.features.songs.presentation.screens.AddSongScreen
 import dev.aleosh.repertoire.features.songs.presentation.screens.PresentationModeScreen
 import dev.aleosh.repertoire.features.songs.presentation.screens.RepertoireScreen
 import dev.aleosh.repertoire.features.songs.presentation.screens.SongChordsScreen
+import dev.aleosh.repertoire.features.songs.presentation.screens.SongDetailScreen
 import dev.aleosh.repertoire.features.songs.presentation.screens.SongLyricsScreen
 import kotlinx.coroutines.delay
 
@@ -32,7 +35,9 @@ private const val SELECTED_SONG_TITLE_KEY = "selected_song_title"
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
+    var repertoireSongs by remember { mutableStateOf(SongMockData.repertoireSongs) }
     var songDraft by remember { mutableStateOf(SongDraftState()) }
+    var editingSongId by remember { mutableStateOf<String?>(null) }
     var draftChangeVersion by remember { mutableIntStateOf(0) }
     var autoSaveStatus by remember { mutableStateOf(AutoSaveStatus.Idle) }
 
@@ -67,11 +72,20 @@ fun AppNavigation() {
         navController.popBackStack(AppScreens.Home.route, inclusive = false)
     }
 
-    val navigateRepertoire: () -> Unit = {
-        navController.navigate(AppScreens.Repertoire.route) {
+    val navigateRepertoireWithFilter: (RepertoireFilter) -> Unit = { filter ->
+        val filterArg = if (filter == RepertoireFilter.Recent) {
+            AppScreens.Repertoire.FILTER_RECENT
+        } else {
+            AppScreens.Repertoire.FILTER_ALL
+        }
+        navController.navigate(AppScreens.Repertoire.createRoute(filterArg)) {
             popUpTo(AppScreens.Home.route) { inclusive = false }
             launchSingleTop = true
         }
+    }
+
+    val navigateRepertoire: () -> Unit = {
+        navigateRepertoireWithFilter(RepertoireFilter.All)
     }
 
     val navigateToWizardStep: (Int) -> Unit = { step ->
@@ -105,19 +119,73 @@ fun AppNavigation() {
                     navController.navigate(AppScreens.PublishSchema.route)
                 },
                 onAddSongClick = {
+                    editingSongId = null
+                    songDraft = SongDraftState()
                     navController.navigate(AppScreens.AddSong.route)
                 },
                 onRepertoireClick = navigateRepertoire
             )
         }
 
-        composable(AppScreens.Repertoire.route) {
+        composable(
+            route = AppScreens.Repertoire.route,
+            arguments = listOf(
+                navArgument(AppScreens.Repertoire.FILTER_ARG) {
+                    type = NavType.StringType
+                    defaultValue = AppScreens.Repertoire.FILTER_ALL
+                }
+            )
+        ) { backStackEntry ->
+            val filterArg = backStackEntry.arguments
+                ?.getString(AppScreens.Repertoire.FILTER_ARG)
+                ?: AppScreens.Repertoire.FILTER_ALL
+            val initialFilter = if (filterArg == AppScreens.Repertoire.FILTER_RECENT) {
+                RepertoireFilter.Recent
+            } else {
+                RepertoireFilter.All
+            }
+
             RepertoireScreen(
-                onSongClick = { songIndex ->
-                    navController.navigate(AppScreens.PresentationMode.createRoute(songIndex))
+                songs = repertoireSongs,
+                initialFilter = initialFilter,
+                onSongClick = { songId ->
+                    navController.navigate(AppScreens.SongDetail.createRoute(songId))
                 },
                 onNavigateHome = navigateHome
             )
+        }
+
+        composable(
+            route = AppScreens.SongDetail.route,
+            arguments = listOf(
+                navArgument(AppScreens.SongDetail.SONG_ID_ARG) {
+                    type = NavType.StringType
+                }
+            )
+        ) { backStackEntry ->
+            val songId = backStackEntry.arguments
+                ?.getString(AppScreens.SongDetail.SONG_ID_ARG)
+                .orEmpty()
+            val song = repertoireSongs.firstOrNull { it.id == songId }
+                ?: repertoireSongs.firstOrNull()
+
+            if (song != null) {
+                SongDetailScreen(
+                    song = song,
+                    onBackClick = { navController.popBackStack() },
+                    onEditClick = {
+                        editingSongId = song.id
+                        songDraft = song.toSongDraft()
+                        navController.navigate(AppScreens.AddSong.route)
+                    },
+                    onDeleteConfirm = {
+                        repertoireSongs = repertoireSongs.filterNot { it.id == song.id }
+                        navController.popBackStack()
+                    },
+                    onNavigateHome = navigateHome,
+                    onNavigateRepertoire = { navController.popBackStack() }
+                )
+            }
         }
 
         composable(
@@ -256,8 +324,12 @@ fun AppNavigation() {
                 onBackClick = { navController.popBackStack() },
                 onFinishSongClick = {
                     if (songDraft.hasValidChordsSyntax()) {
+                        val savedId = editingSongId ?: "song_${System.currentTimeMillis()}"
+                        val savedItem = songDraft.toRepertoireSongItem(id = savedId)
+                        repertoireSongs = listOf(savedItem) + repertoireSongs.filterNot { it.id == savedId }
+                        editingSongId = null
                         triggerManualSave()
-                        navigateHome()
+                        navigateRepertoireWithFilter(RepertoireFilter.Recent)
                     } else {
                         autoSaveStatus = AutoSaveStatus.InvalidSyntax
                     }

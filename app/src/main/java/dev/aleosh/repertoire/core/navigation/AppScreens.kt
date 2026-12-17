@@ -29,5 +29,18 @@ sealed class AppScreens(val route: String) {
     data object AddSong : AppScreens("add_song_screen")
     data object SongLyrics : AppScreens("song_lyrics_screen")
     data object SongChords : AppScreens("song_chords_screen")
-    data object Repertoire : AppScreens("repertoire_screen")
+
+    data object Repertoire : AppScreens("repertoire_screen?filter={filter}") {
+        const val FILTER_ARG = "filter"
+        const val FILTER_ALL = "all"
+        const val FILTER_RECENT = "recent"
+        fun createRoute(filter: String = FILTER_ALL): String =
+            "repertoire_screen?filter=$filter"
+    }
+
+    data object SongDetail : AppScreens("song_detail_screen/{songId}") {
+        const val SONG_ID_ARG = "songId"
+        fun createRoute(songId: String): String =
+            "song_detail_screen/${Uri.encode(songId)}"
+    }
 }

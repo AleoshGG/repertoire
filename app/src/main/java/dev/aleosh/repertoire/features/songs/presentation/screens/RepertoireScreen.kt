@@ -32,12 +32,13 @@ import dev.aleosh.repertoire.features.songs.presentation.model.SongMockData
 
 @Composable
 fun RepertoireScreen(
-    onSongClick: (Int) -> Unit,
+    onSongClick: (String) -> Unit,
     onNavigateHome: () -> Unit,
+    initialFilter: RepertoireFilter = RepertoireFilter.All,
     songs: List<RepertoireSongItem> = SongMockData.repertoireSongs
 ) {
     var selectedNavItem by rememberSaveable { mutableStateOf(HomeNavigationItem.Repertoire) }
-    var selectedFilter by rememberSaveable { mutableStateOf(RepertoireFilter.All) }
+    var selectedFilter by rememberSaveable(initialFilter) { mutableStateOf(initialFilter) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
 
     val filteredSongs = remember(songs, selectedFilter, searchQuery) {
@@ -98,7 +99,7 @@ fun RepertoireScreen(
                     songs = filteredSongs,
                     selectedFilter = selectedFilter,
                     searchQuery = searchQuery,
-                    onSongClick = { song -> onSongClick(song.presentationIndex) },
+                    onSongClick = { song -> onSongClick(song.id) },
                     modifier = Modifier.padding(top = 22.dp)
                 )
             }

@@ -41,8 +41,50 @@ data class RepertoireSongItem(
     val musicalKey: String,
     val isRecent: Boolean,
     val recentLabel: String? = null,
-    val presentationIndex: Int = 0
-)
+    val isLiturgical: Boolean = true,
+    val liturgicalSeason: String = "Ordinario",
+    val usedInAdoration: Boolean = true,
+    val usedInMeditation: Boolean = false,
+    val usedInRosary: Boolean = false,
+    val rosaryType: String = "Difuntos",
+    val usedInAnimation: Boolean = false,
+    val usedInProcessions: Boolean = true,
+    val differentUses: Boolean = false,
+    val presentationIndex: Int = 0,
+    val customSections: List<SongSection>? = null
+) {
+    fun resolveSections(): List<SongSection> =
+        customSections
+            ?: SongMockData.presentationSongs
+                .getOrNull(presentationIndex)
+                ?.sections
+            ?: SongMockData.defaultDraftSections
+
+    fun activeCharacteristics(): List<String> = buildList {
+        if (usedInAdoration) add("Adoración al Santísimo")
+        if (usedInMeditation) add("Meditación")
+        if (usedInRosary) add("Rosarios ($rosaryType)")
+        if (usedInAnimation) add("Animación")
+        if (usedInProcessions) add("Procesiones")
+        if (differentUses) add("Diferentes usos")
+    }
+
+    fun toSongDraft(): SongDraftState = SongDraftState(
+        title = title,
+        musicalKey = musicalKey,
+        isLiturgical = isLiturgical,
+        liturgicalSeason = liturgicalSeason,
+        songType = categoryLabel,
+        usedInAdoration = usedInAdoration,
+        usedInMeditation = usedInMeditation,
+        usedInRosary = usedInRosary,
+        rosaryType = rosaryType,
+        usedInAnimation = usedInAnimation,
+        usedInProcessions = usedInProcessions,
+        differentUses = differentUses,
+        sections = resolveSections()
+    )
+}
 
 @Immutable
 data class SongDraftState(
@@ -65,6 +107,25 @@ data class SongDraftState(
 
     fun firstInvalidChordSectionIndex(): Int =
         sections.indexOfFirst { !ChordLineParser.isValidSyntax(it.chordedLyrics) }
+
+    fun toRepertoireSongItem(id: String): RepertoireSongItem = RepertoireSongItem(
+        id = id,
+        title = title.trim().ifBlank { "Canto sin título" },
+        categoryLabel = if (isLiturgical) songType else "General",
+        musicalKey = musicalKey,
+        isRecent = true,
+        recentLabel = "Ahora",
+        isLiturgical = isLiturgical,
+        liturgicalSeason = liturgicalSeason,
+        usedInAdoration = usedInAdoration,
+        usedInMeditation = usedInMeditation,
+        usedInRosary = usedInRosary,
+        rosaryType = rosaryType,
+        usedInAnimation = usedInAnimation,
+        usedInProcessions = usedInProcessions,
+        differentUses = differentUses,
+        customSections = sections
+    )
 }
 
 object SongDraftHelpers {
