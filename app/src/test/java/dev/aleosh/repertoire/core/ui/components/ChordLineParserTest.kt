@@ -32,11 +32,35 @@ class ChordLineParserTest {
     }
 
     @Test
-    fun `isValidSyntax validates balanced and non-empty chord brackets`() {
+    fun `isValidSyntax validates brackets and musical chord names`() {
         assertTrue(ChordLineParser.isValidSyntax("J[G]erusal[Dm]én c[C]iudad Santa[G]"))
+        assertTrue(ChordLineParser.isValidSyntax("[F#m7]Hola [Bb]mundo [G/B]con [Dsus4]acordes"))
         assertTrue(ChordLineParser.isValidSyntax("Línea sin acordes"))
         assertFalse(ChordLineParser.isValidSyntax("J[G]erusal[Dén"))
         assertFalse(ChordLineParser.isValidSyntax("J[]erusalén"))
         assertFalse(ChordLineParser.isValidSyntax("J[G]]erusalén"))
+        assertFalse(ChordLineParser.isValidSyntax("J[hola]erusalén"))
+        assertFalse(ChordLineParser.isValidSyntax("J[123]erusalén"))
+        assertFalse(ChordLineParser.isValidSyntax("J[G\n]erusalén"))
+    }
+
+    @Test
+    fun `findSyntaxErrorRanges locates exact invalid spans`() {
+        assertEquals(
+            listOf(1..6),
+            ChordLineParser.findSyntaxErrorRanges("J[hola]erusalén")
+        )
+        assertEquals(
+            listOf(10..13),
+            ChordLineParser.findSyntaxErrorRanges("J[G]erusal[Dén")
+        )
+        assertEquals(
+            listOf(4..4),
+            ChordLineParser.findSyntaxErrorRanges("J[G]]erusalén")
+        )
+        assertEquals(
+            listOf(1..1),
+            ChordLineParser.findSyntaxErrorRanges("J[[G]erusalén")
+        )
     }
 }

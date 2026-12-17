@@ -31,6 +31,9 @@ data class ParsedChordLine(
 
 object ChordLineParser {
     private val chordRegex = Regex("\\[([^\\[\\]]+)\\]")
+    private val validChordNameRegex = Regex(
+        "^[A-G](#|b)?(m|maj|min|dim|aug|sus|add)?([0-9]{1,2})?(sus[24]|add[0-9]{1,2}|maj[0-9]{1,2}|b5|#5|b9|#9|dim|aug)?(/[A-G](#|b)?)?$"
+    )
 
     fun parse(rawLine: String): ParsedChordLine {
         val lyricsBuilder = StringBuilder()
@@ -63,30 +66,69 @@ object ChordLineParser {
         )
     }
 
-    fun isValidSyntax(rawText: String): Boolean {
-        var insideBracket = false
-        var currentLength = 0
+    fun findSyntaxErrorRanges(rawText: String): List<IntRange> {
+        val errors = mutableListOf<IntRange>()
+        var openIndex = -1
 
-        for (char in rawText) {
-            when (char) {
+        for (i in rawText.indices) {
+            when (rawText[i]) {
                 '[' -> {
-                    if (insideBracket) return false
-                    insideBracket = true
-                    currentLength = 0
+                    if (openIndex != -1) {
+                        errors.add(openIndex until i)
+                    }
+                    openIndex = i
                 }
                 ']' -> {
-                    if (!insideBracket || currentLength == 0) return false
-                    insideBracket = false
+                    if (openIndex == -1) {
+                        errors.add(i..i)
+                    } else {
+                        val token = rawText.substring(openIndex + 1, i).trim()
+                        if (token.isEmpty() || !validChordNameRegex.matches(token)) {
+                            errors.add(openIndex..i)
+                        }
+                        openIndex = -1
+                    }
                 }
-                else -> {
-                    if (insideBracket && !char.isWhitespace()) {
-                        currentLength++
+                '\n', '\r' -> {
+                    if (openIndex != -1) {
+                        val end = (i - 1).coerceAtLeast(openIndex)
+                        errors.add(openIndex..end)
+                        openIndex = -1
                     }
                 }
             }
         }
-        return !insideBracket
+
+        if (openIndex != -1) {
+            errors.add(openIndex until rawText.length)
+        }
+
+        return errors
     }
+
+    fun findValidChordRanges(rawText: String): List<IntRange> {
+        val validRanges = mutableListOf<IntRange>()
+        var openIndex = -1
+
+        for (i in rawText.indices) {
+            when (rawText[i]) {
+                '[' -> openIndex = i
+                ']' -> {
+                    if (openIndex != -1) {
+                        val token = rawText.substring(openIndex + 1, i).trim()
+                        if (token.isNotEmpty() && validChordNameRegex.matches(token)) {
+                            validRanges.add(openIndex..i)
+                        }
+                        openIndex = -1
+                    }
+                }
+                '\n', '\r' -> openIndex = -1
+            }
+        }
+        return validRanges
+    }
+
+    fun isValidSyntax(rawText: String): Boolean = findSyntaxErrorRanges(rawText).isEmpty()
 }
 
 @Composable

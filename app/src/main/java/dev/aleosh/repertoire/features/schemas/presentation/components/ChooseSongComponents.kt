@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.aleosh.repertoire.core.ui.components.RepertoireSegmentedListItem
+import dev.aleosh.repertoire.core.ui.components.clearFocusOnKeyboardDismiss
 import dev.aleosh.repertoire.features.schemas.presentation.model.CatalogSong
 
 @Composable
@@ -53,7 +54,9 @@ fun ChooseSongSearchField(
         BasicTextField(
             value = query,
             onValueChange = onQueryChange,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clearFocusOnKeyboardDismiss(),
             textStyle = MaterialTheme.typography.bodyLarge.copy(
                 color = MaterialTheme.colorScheme.primary
             ),

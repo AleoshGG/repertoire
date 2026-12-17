@@ -1,6 +1,16 @@
 package dev.aleosh.repertoire.features.songs.presentation.model
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import dev.aleosh.repertoire.core.ui.components.ChordLineParser
+
+enum class AutoSaveStatus {
+    Idle,
+    Saving,
+    Saved,
+    InvalidSyntax
+}
 
 @Immutable
 data class SongSection(
@@ -21,20 +31,96 @@ data class PresentationSong(
 @Immutable
 data class SongDraftState(
     val title: String = "Jerusalén Ciudad Santa",
+    val musicalKey: String = "G",
     val isLiturgical: Boolean = true,
     val liturgicalSeason: String = "Ordinario",
     val songType: String = "Entrada",
     val usedInAdoration: Boolean = true,
-    val usedInMeditation: Boolean = true,
-    val usedInRosary: Boolean = true,
+    val usedInMeditation: Boolean = false,
+    val usedInRosary: Boolean = false,
     val rosaryType: String = "Difuntos",
-    val usedInAnimation: Boolean = true,
+    val usedInAnimation: Boolean = false,
     val usedInProcessions: Boolean = true,
-    val differentUses: Boolean = true,
+    val differentUses: Boolean = false,
     val sections: List<SongSection> = SongMockData.defaultDraftSections
-)
+) {
+    fun hasValidChordsSyntax(): Boolean =
+        sections.all { ChordLineParser.isValidSyntax(it.chordedLyrics) }
+
+    fun firstInvalidChordSectionIndex(): Int =
+        sections.indexOfFirst { !ChordLineParser.isValidSyntax(it.chordedLyrics) }
+}
+
+object SongDraftHelpers {
+    fun insertChordAtSelection(
+        value: TextFieldValue,
+        chord: String?
+    ): TextFieldValue {
+        val text = value.text
+        val start = minOf(value.selection.start, value.selection.end).coerceIn(0, text.length)
+        val end = maxOf(value.selection.start, value.selection.end).coerceIn(0, text.length)
+        val insertion = if (chord != null) "[$chord]" else "[]"
+        val updatedText = buildString(text.length + insertion.length) {
+            append(text.substring(0, start))
+            append(insertion)
+            append(text.substring(end))
+        }
+        val nextCursor = if (chord != null) start + insertion.length else start + 1
+        return value.copy(
+            text = updatedText,
+            selection = TextRange(nextCursor)
+        )
+    }
+
+    fun splitPastedLyrics(
+        rawText: String,
+        existingCount: Int = 0
+    ): List<SongSection> {
+        val normalized = rawText.replace("\r\n", "\n").replace("\r", "\n").trim()
+        if (normalized.isEmpty()) return emptyList()
+
+        val blocks = normalized
+            .split(Regex("\\n\\s*\\n+"))
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+
+        return blocks.mapIndexed { index, blockText ->
+            SongSection(
+                id = "pasted_${existingCount + index + 1}_${blockText.hashCode()}",
+                isChorus = existingCount == 0 && index == 0,
+                lyrics = blockText,
+                chordedLyrics = blockText
+            )
+        }
+    }
+}
 
 object SongMockData {
+    val musicalKeys: List<String> = listOf(
+        "G", "C", "D", "E", "A", "F", "Em", "Am", "Dm"
+    )
+
+    private val commonFallbackChords: List<String> = listOf(
+        "G", "C", "D", "Em", "Am", "Bm", "F", "A", "E", "Dm", "F#m", "B7", "D7", "G7"
+    )
+
+    private val chordsByKey: Map<String, List<String>> = mapOf(
+        "G" to listOf("G", "C", "D", "Em", "Am", "Bm", "D7"),
+        "C" to listOf("C", "F", "G", "Am", "Dm", "Em", "G7"),
+        "D" to listOf("D", "G", "A", "Bm", "Em", "F#m", "A7"),
+        "E" to listOf("E", "A", "B", "C#m", "F#m", "G#m", "B7"),
+        "A" to listOf("A", "D", "E", "F#m", "Bm", "C#m", "E7"),
+        "F" to listOf("F", "Bb", "C", "Dm", "Gm", "Am", "C7"),
+        "Em" to listOf("Em", "Am", "B7", "G", "D", "C", "F#m"),
+        "Am" to listOf("Am", "Dm", "E7", "C", "G", "F", "E"),
+        "Dm" to listOf("Dm", "Gm", "A7", "F", "C", "Bb", "A")
+    )
+
+    fun suggestedChordsForKey(key: String): List<String> {
+        val primary = chordsByKey[key].orEmpty()
+        return (primary + commonFallbackChords).distinct()
+    }
+
     val liturgicalSeasons: List<String> = listOf(
         "Ordinario",
         "Adviento",

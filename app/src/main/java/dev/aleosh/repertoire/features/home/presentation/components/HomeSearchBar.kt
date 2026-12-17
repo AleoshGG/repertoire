@@ -39,6 +39,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.aleosh.repertoire.core.theme.RepertoireTheme
+import dev.aleosh.repertoire.core.ui.components.clearFocusOnKeyboardDismiss
 
 @Composable
 fun HomeSearchBar(
@@ -62,7 +63,9 @@ fun HomeSearchBar(
             BasicTextField(
                 value = query,
                 onValueChange = onQueryChange,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clearFocusOnKeyboardDismiss(),
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
                     color = MaterialTheme.colorScheme.primary
                 ),

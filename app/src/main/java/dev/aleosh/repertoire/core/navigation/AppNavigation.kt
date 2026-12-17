@@ -1,8 +1,10 @@
 package dev.aleosh.repertoire.core.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -15,11 +17,13 @@ import dev.aleosh.repertoire.features.home.presentation.screens.HomeScreen
 import dev.aleosh.repertoire.features.schemas.presentation.screens.ChooseSongScreen
 import dev.aleosh.repertoire.features.schemas.presentation.screens.PublishSchemaScreen
 import dev.aleosh.repertoire.features.schemas.presentation.screens.WeeklySchemaScreen
+import dev.aleosh.repertoire.features.songs.presentation.model.AutoSaveStatus
 import dev.aleosh.repertoire.features.songs.presentation.model.SongDraftState
 import dev.aleosh.repertoire.features.songs.presentation.screens.AddSongScreen
 import dev.aleosh.repertoire.features.songs.presentation.screens.PresentationModeScreen
 import dev.aleosh.repertoire.features.songs.presentation.screens.SongChordsScreen
 import dev.aleosh.repertoire.features.songs.presentation.screens.SongLyricsScreen
+import kotlinx.coroutines.delay
 
 private const val SELECTED_SLOT_ID_KEY = "selected_slot_id"
 private const val SELECTED_SONG_TITLE_KEY = "selected_song_title"
@@ -28,9 +32,56 @@ private const val SELECTED_SONG_TITLE_KEY = "selected_song_title"
 fun AppNavigation() {
     val navController = rememberNavController()
     var songDraft by remember { mutableStateOf(SongDraftState()) }
+    var draftChangeVersion by remember { mutableIntStateOf(0) }
+    var autoSaveStatus by remember { mutableStateOf(AutoSaveStatus.Idle) }
+
+    LaunchedEffect(draftChangeVersion) {
+        if (draftChangeVersion > 0) {
+            if (!songDraft.hasValidChordsSyntax()) {
+                autoSaveStatus = AutoSaveStatus.InvalidSyntax
+            } else {
+                autoSaveStatus = AutoSaveStatus.Saving
+                delay(750)
+                if (songDraft.hasValidChordsSyntax()) {
+                    autoSaveStatus = AutoSaveStatus.Saved
+                    delay(2000)
+                    autoSaveStatus = AutoSaveStatus.Idle
+                } else {
+                    autoSaveStatus = AutoSaveStatus.InvalidSyntax
+                }
+            }
+        }
+    }
+
+    val updateDraft: (SongDraftState) -> Unit = { updated ->
+        songDraft = updated
+        draftChangeVersion++
+    }
+
+    val triggerManualSave: () -> Unit = {
+        draftChangeVersion++
+    }
 
     val navigateHome: () -> Unit = {
         navController.popBackStack(AppScreens.Home.route, inclusive = false)
+    }
+
+    val navigateToWizardStep: (Int) -> Unit = { step ->
+        when (step) {
+            1 -> {
+                if (!navController.popBackStack(AppScreens.AddSong.route, inclusive = false)) {
+                    navController.navigate(AppScreens.AddSong.route) { launchSingleTop = true }
+                }
+            }
+            2 -> {
+                if (!navController.popBackStack(AppScreens.SongLyrics.route, inclusive = false)) {
+                    navController.navigate(AppScreens.SongLyrics.route) { launchSingleTop = true }
+                }
+            }
+            3 -> {
+                navController.navigate(AppScreens.SongChords.route) { launchSingleTop = true }
+            }
+        }
     }
 
     NavHost(
@@ -154,35 +205,43 @@ fun AppNavigation() {
         composable(AppScreens.AddSong.route) {
             AddSongScreen(
                 draft = songDraft,
-                onDraftChange = { songDraft = it },
+                autoSaveStatus = autoSaveStatus,
+                onDraftChange = updateDraft,
+                onManualSaveClick = triggerManualSave,
                 onBackClick = { navController.popBackStack() },
-                onWriteSongClick = {
-                    navController.navigate(AppScreens.SongLyrics.route)
-                },
-                onNavigateHome = navigateHome
+                onWriteSongClick = { navigateToWizardStep(2) },
+                onStepSelected = navigateToWizardStep
             )
         }
 
         composable(AppScreens.SongLyrics.route) {
             SongLyricsScreen(
                 draft = songDraft,
-                onDraftChange = { songDraft = it },
+                autoSaveStatus = autoSaveStatus,
+                onDraftChange = updateDraft,
+                onManualSaveClick = triggerManualSave,
                 onBackClick = { navController.popBackStack() },
-                onGoToChordsClick = {
-                    navController.navigate(AppScreens.SongChords.route)
-                },
-                onSaveSongClick = {},
-                onNavigateHome = navigateHome
+                onGoToChordsClick = { navigateToWizardStep(3) },
+                onStepSelected = navigateToWizardStep
             )
         }
 
         composable(AppScreens.SongChords.route) {
             SongChordsScreen(
                 draft = songDraft,
-                onDraftChange = { songDraft = it },
+                autoSaveStatus = autoSaveStatus,
+                onDraftChange = updateDraft,
+                onManualSaveClick = triggerManualSave,
                 onBackClick = { navController.popBackStack() },
-                onSaveSongClick = {},
-                onNavigateHome = navigateHome
+                onFinishSongClick = {
+                    if (songDraft.hasValidChordsSyntax()) {
+                        triggerManualSave()
+                        navigateHome()
+                    } else {
+                        autoSaveStatus = AutoSaveStatus.InvalidSyntax
+                    }
+                },
+                onStepSelected = navigateToWizardStep
             )
         }
     }

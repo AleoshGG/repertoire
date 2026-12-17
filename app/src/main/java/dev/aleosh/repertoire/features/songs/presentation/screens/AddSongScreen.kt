@@ -1,6 +1,5 @@
 package dev.aleosh.repertoire.features.songs.presentation.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,6 +8,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,42 +18,55 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.aleosh.repertoire.core.theme.RepertoireTheme
-import dev.aleosh.repertoire.core.ui.components.RepertoireBackTopBar
 import dev.aleosh.repertoire.core.ui.components.RepertoireOutlinedTextField
 import dev.aleosh.repertoire.core.ui.components.RepertoireSectionHeader
-import dev.aleosh.repertoire.features.home.presentation.components.HomeAdaptiveNavigationLayout
-import dev.aleosh.repertoire.features.home.presentation.components.HomeNavigationItem
-import dev.aleosh.repertoire.features.songs.presentation.components.LiturgicalCharacteristicsSection
-import dev.aleosh.repertoire.features.songs.presentation.components.OtherCharacteristicsSection
-import dev.aleosh.repertoire.features.songs.presentation.components.WriteSongActionButton
+import dev.aleosh.repertoire.features.songs.presentation.components.AddSongWizardScaffold
+import dev.aleosh.repertoire.features.songs.presentation.components.LiturgicalSectionCard
+import dev.aleosh.repertoire.features.songs.presentation.components.MusicalKeySelectorRow
+import dev.aleosh.repertoire.features.songs.presentation.components.SongCharacteristicsSection
+import dev.aleosh.repertoire.features.songs.presentation.model.AutoSaveStatus
 import dev.aleosh.repertoire.features.songs.presentation.model.SongDraftState
 
 @Composable
 fun AddSongScreen(
     draft: SongDraftState,
+    autoSaveStatus: AutoSaveStatus,
     onDraftChange: (SongDraftState) -> Unit,
+    onManualSaveClick: () -> Unit,
     onBackClick: () -> Unit,
     onWriteSongClick: () -> Unit,
-    onNavigateHome: () -> Unit
+    onStepSelected: (Int) -> Unit = {}
 ) {
-    var selectedNavItem by rememberSaveable { mutableStateOf(HomeNavigationItem.Home) }
+    var showTitleError by rememberSaveable { mutableStateOf(false) }
 
-    HomeAdaptiveNavigationLayout(
-        selectedItem = selectedNavItem,
-        onItemSelected = { item ->
-            selectedNavItem = item
-            if (item == HomeNavigationItem.Home) {
-                onNavigateHome()
+    AddSongWizardScaffold(
+        currentStep = 1,
+        autoSaveStatus = autoSaveStatus,
+        primaryActionText = "Continuar a Letra",
+        onBackClick = onBackClick,
+        onManualSaveClick = onManualSaveClick,
+        onPrimaryActionClick = {
+            if (draft.title.isBlank()) {
+                showTitleError = true
+            } else {
+                onWriteSongClick()
+            }
+        },
+        onStepSelected = { step ->
+            if (draft.title.isBlank()) {
+                showTitleError = true
+            } else {
+                onStepSelected(step)
             }
         }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 32.dp, vertical = 24.dp),
+                .padding(horizontal = 24.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(
@@ -61,51 +74,59 @@ fun AddSongScreen(
                     .widthIn(max = 600.dp)
                     .fillMaxWidth()
             ) {
-                RepertoireBackTopBar(
-                    title = "Añadir canto nuevo",
-                    onBackClick = onBackClick
-                )
                 RepertoireSectionHeader(
                     title = "Información del canto",
-                    subtitle = "Llena toda la información para registrar el canto",
-                    modifier = Modifier.padding(top = 18.dp)
+                    subtitle = "Define los datos básicos para clasificarlo y encontrarlo rápido"
                 )
                 RepertoireOutlinedTextField(
                     label = "Nombre del canto",
                     value = draft.title,
-                    onValueChange = { onDraftChange(draft.copy(title = it)) },
+                    onValueChange = {
+                        onDraftChange(draft.copy(title = it))
+                        if (it.isNotBlank()) showTitleError = false
+                    },
                     placeholder = "Ej. Jerusalén Ciudad Santa",
-                    modifier = Modifier.padding(top = 24.dp)
+                    modifier = Modifier.padding(top = 20.dp)
                 )
-                LiturgicalCharacteristicsSection(
+                if (showTitleError) {
+                    Text(
+                        text = "Ingresa un nombre para el canto antes de continuar",
+                        modifier = Modifier.padding(top = 6.dp),
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 12.sp
+                    )
+                }
+                MusicalKeySelectorRow(
+                    selectedKey = draft.musicalKey,
+                    onKeySelected = { onDraftChange(draft.copy(musicalKey = it)) },
+                    modifier = Modifier.padding(top = 20.dp)
+                )
+                LiturgicalSectionCard(
                     draft = draft,
                     onDraftChange = onDraftChange,
-                    modifier = Modifier.padding(top = 24.dp)
+                    modifier = Modifier.padding(top = 20.dp)
                 )
-                OtherCharacteristicsSection(
+                SongCharacteristicsSection(
                     draft = draft,
                     onDraftChange = onDraftChange,
-                    modifier = Modifier.padding(top = 24.dp)
-                )
-                WriteSongActionButton(
-                    onClick = onWriteSongClick,
-                    modifier = Modifier.padding(top = 28.dp, bottom = 8.dp)
+                    modifier = Modifier.padding(top = 24.dp, bottom = 12.dp)
                 )
             }
         }
     }
 }
 
-@Preview(name = "Añadir canto", showBackground = true, widthDp = 428, heightDp = 1020)
+@Preview(name = "Añadir canto - Paso 1", showBackground = true, widthDp = 412, heightDp = 900)
 @Composable
 private fun AddSongScreenPreview() {
     RepertoireTheme {
         AddSongScreen(
             draft = SongDraftState(),
+            autoSaveStatus = AutoSaveStatus.Saved,
             onDraftChange = {},
+            onManualSaveClick = {},
             onBackClick = {},
-            onWriteSongClick = {},
-            onNavigateHome = {}
+            onWriteSongClick = {}
         )
     }
 }
