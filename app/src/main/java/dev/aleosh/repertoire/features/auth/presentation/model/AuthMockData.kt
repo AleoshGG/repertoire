@@ -56,7 +56,7 @@ object AuthMockData {
     val savedAccounts: List<UserAccount> = listOf(
         UserAccount(
             id = "acc_alexis",
-            nickname = "AlexisGuzman",
+            nickname = "Alexis Guzmán",
             hash = "#7F3A-92C4",
             initials = "AG",
             avatarColor = Color(0xFF2C131A)

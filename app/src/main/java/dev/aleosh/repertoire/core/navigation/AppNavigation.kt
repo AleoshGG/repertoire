@@ -88,7 +88,12 @@ fun AppNavigation() {
     }
 
     val navigateHome: () -> Unit = {
-        navController.popBackStack(AppScreens.Home.route, inclusive = false)
+        if (!navController.popBackStack(AppScreens.Home.route, inclusive = false)) {
+            navController.navigate(AppScreens.Home.route) {
+                popUpTo(navController.graph.id) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
     }
 
     val savePublishedSchemaAndGoHome: () -> Unit = {
@@ -156,9 +161,17 @@ fun AppNavigation() {
         }
     }
 
+    val initialDestination = remember {
+        if (AuthMockData.savedAccounts.isNotEmpty()) {
+            AppScreens.SwitchAccount.route
+        } else {
+            AppScreens.StartPage.route
+        }
+    }
+
     NavHost(
         navController = navController,
-        startDestination = AppScreens.Home.route,
+        startDestination = initialDestination,
     ) {
         composable(AppScreens.StartPage.route) {
             StartPageScreen(
@@ -175,7 +188,10 @@ fun AppNavigation() {
                         it.nickname.equals(nickname, ignoreCase = true)
                     }
                     activeAccountId = newAccount.id
-                    navController.navigate(AppScreens.WaitingInvitation.route)
+                    navController.navigate(AppScreens.WaitingInvitation.route) {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                        launchSingleTop = true
+                    }
                 }
             )
         }
@@ -189,7 +205,9 @@ fun AppNavigation() {
                     navigateHome()
                 },
                 onAddAccountClick = {
-                    navController.navigate(AppScreens.StartPage.route)
+                    navController.navigate(AppScreens.StartPage.route) {
+                        launchSingleTop = true
+                    }
                 }
             )
         }
@@ -202,7 +220,7 @@ fun AppNavigation() {
                 avatarUri = activeAccount.avatarUri,
                 onStartGroupClick = {
                     navController.navigate(AppScreens.MyGroup.route) {
-                        popUpTo(AppScreens.Home.route) { inclusive = false }
+                        launchSingleTop = true
                     }
                 }
             )
