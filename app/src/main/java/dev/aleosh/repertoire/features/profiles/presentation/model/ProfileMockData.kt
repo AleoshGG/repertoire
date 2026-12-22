@@ -19,7 +19,8 @@ data class GroupProfile(
     val id: String,
     val name: String,
     val inviteCode: String,
-    val members: List<GroupMember>
+    val members: List<GroupMember>,
+    val avatarUri: String? = null
 ) {
     val admins: List<GroupMember>
         get() = members.filter { it.isAdmin }

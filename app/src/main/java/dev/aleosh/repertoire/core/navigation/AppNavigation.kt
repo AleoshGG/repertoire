@@ -21,6 +21,7 @@ import dev.aleosh.repertoire.features.home.presentation.screens.HomeScreen
 import dev.aleosh.repertoire.features.home.presentation.screens.WaitingInvitationScreen
 import dev.aleosh.repertoire.features.profiles.presentation.model.ProfileMockData
 import dev.aleosh.repertoire.features.profiles.presentation.screens.MyGroupScreen
+import dev.aleosh.repertoire.features.profiles.presentation.screens.MyProfileScreen
 import dev.aleosh.repertoire.features.schemas.presentation.model.PublishedSchemaItem
 import dev.aleosh.repertoire.features.schemas.presentation.model.SchemaFilter
 import dev.aleosh.repertoire.features.schemas.presentation.model.SchemaMockData
@@ -28,16 +29,19 @@ import dev.aleosh.repertoire.features.schemas.presentation.model.SchemaSongSlot
 import dev.aleosh.repertoire.features.schemas.presentation.screens.ChooseSongScreen
 import dev.aleosh.repertoire.features.schemas.presentation.screens.PublishSchemaScreen
 import dev.aleosh.repertoire.features.schemas.presentation.screens.PublishedSchemasScreen
+import dev.aleosh.repertoire.features.schemas.presentation.screens.RehearsalSchemasScreen
 import dev.aleosh.repertoire.features.schemas.presentation.screens.WeeklySchemaScreen
 import dev.aleosh.repertoire.features.songs.presentation.model.AutoSaveStatus
+import dev.aleosh.repertoire.features.songs.presentation.model.PresentationSong
 import dev.aleosh.repertoire.features.songs.presentation.model.RepertoireFilter
 import dev.aleosh.repertoire.features.songs.presentation.model.SongDraftState
 import dev.aleosh.repertoire.features.songs.presentation.model.SongMockData
 import dev.aleosh.repertoire.features.songs.presentation.screens.AddSongScreen
 import dev.aleosh.repertoire.features.songs.presentation.screens.PresentationModeScreen
+import dev.aleosh.repertoire.features.songs.presentation.screens.RehearsalModeScreen
 import dev.aleosh.repertoire.features.songs.presentation.screens.RepertoireScreen
-import dev.aleosh.repertoire.features.songs.presentation.screens.SongChordsScreen
 import dev.aleosh.repertoire.features.songs.presentation.screens.SongDetailScreen
+import dev.aleosh.repertoire.features.songs.presentation.screens.SongInfoScreen
 import dev.aleosh.repertoire.features.songs.presentation.screens.SongLyricsScreen
 import kotlinx.coroutines.delay
 
@@ -48,6 +52,7 @@ fun AppNavigation() {
     var activeAccountId by remember { mutableStateOf(AuthMockData.savedAccounts.first().id) }
     val activeAccount = savedAccounts.firstOrNull { it.id == activeAccountId }
         ?: savedAccounts.first()
+    var groupProfile by remember { mutableStateOf(ProfileMockData.defaultGroup) }
     var repertoireSongs by remember { mutableStateOf(SongMockData.repertoireSongs) }
     var publishedSchemas by remember { mutableStateOf(SchemaMockData.publishedSchemas) }
     var publishTemplateName by remember { mutableStateOf(SchemaMockData.templates.first().name) }
@@ -55,6 +60,7 @@ fun AppNavigation() {
     var publishSlots by remember { mutableStateOf(SchemaMockData.templates.first().slots) }
     var editingSchemaId by remember { mutableStateOf<String?>(null) }
     var activeViewingSchemaSlots by remember { mutableStateOf<List<SchemaSongSlot>?>(null) }
+    var activeRehearsalSongs by remember { mutableStateOf<List<PresentationSong>?>(null) }
     var songDraft by remember { mutableStateOf(SongDraftState()) }
     var editingSongId by remember { mutableStateOf<String?>(null) }
     var draftChangeVersion by remember { mutableIntStateOf(0) }
@@ -143,20 +149,15 @@ fun AppNavigation() {
         navigateRepertoireWithFilter(RepertoireFilter.All)
     }
 
-    val navigateToWizardStep: (Int) -> Unit = { step ->
+    val navigateToEditorStep: (Int) -> Unit = { step ->
         when (step) {
             1 -> {
-                if (!navController.popBackStack(AppScreens.AddSong.route, inclusive = false)) {
-                    navController.navigate(AppScreens.AddSong.route) { launchSingleTop = true }
-                }
-            }
-            2 -> {
                 if (!navController.popBackStack(AppScreens.SongLyrics.route, inclusive = false)) {
                     navController.navigate(AppScreens.SongLyrics.route) { launchSingleTop = true }
                 }
             }
-            3 -> {
-                navController.navigate(AppScreens.SongChords.route) { launchSingleTop = true }
+            2 -> {
+                navController.navigate(AppScreens.SongInfo.route) { launchSingleTop = true }
             }
         }
     }
@@ -228,9 +229,59 @@ fun AppNavigation() {
 
         composable(AppScreens.MyGroup.route) {
             MyGroupScreen(
-                group = ProfileMockData.defaultGroup,
-                onNavigateHome = navigateHome,
-                onNavigateRepertoire = navigateRepertoire
+                group = groupProfile,
+                onBackClick = {
+                    if (!navController.popBackStack()) {
+                        navigateHome()
+                    }
+                },
+                onGroupPhotoSelected = { uri ->
+                    groupProfile = groupProfile.copy(avatarUri = uri)
+                },
+                onToggleAdmin = { target ->
+                    groupProfile = groupProfile.copy(
+                        members = groupProfile.members.map { member ->
+                            if (member.id == target.id) {
+                                member.copy(isAdmin = !member.isAdmin)
+                            } else {
+                                member
+                            }
+                        }
+                    )
+                },
+                onRemoveMember = { target ->
+                    groupProfile = groupProfile.copy(
+                        members = groupProfile.members.filterNot { it.id == target.id }
+                    )
+                }
+            )
+        }
+
+        composable(AppScreens.MyProfile.route) {
+            MyProfileScreen(
+                initialNickname = activeAccount.nickname,
+                userHash = activeAccount.hash,
+                initialAvatarUri = activeAccount.avatarUri,
+                onBackClick = { navController.popBackStack() },
+                onSaveChangesClick = { updatedName, updatedAvatarUri ->
+                    savedAccounts = savedAccounts.map { account ->
+                        if (account.id == activeAccount.id) {
+                            account.copy(
+                                nickname = updatedName,
+                                initials = AuthHelpers.initialsFromNickname(updatedName),
+                                avatarUri = updatedAvatarUri
+                            )
+                        } else {
+                            account
+                        }
+                    }
+                    navController.popBackStack()
+                },
+                onSwitchAccountClick = {
+                    navController.navigate(AppScreens.SwitchAccount.route) {
+                        launchSingleTop = true
+                    }
+                }
             )
         }
 
@@ -238,7 +289,10 @@ fun AppNavigation() {
             HomeScreen(
                 userName = activeAccount.nickname,
                 avatarUri = activeAccount.avatarUri,
-                pendingRehearsalCount = publishedSchemas.count { it.needsRehearsal },
+                groupName = groupProfile.name,
+                onProfileClick = {
+                    navController.navigate(AppScreens.MyProfile.route)
+                },
                 onSwitchAccountClick = {
                     navController.navigate(AppScreens.SwitchAccount.route)
                 },
@@ -268,9 +322,7 @@ fun AppNavigation() {
                     )
                 },
                 onRehearsalSchemasClick = {
-                    navController.navigate(
-                        AppScreens.PublishedSchemas.createRoute(AppScreens.PublishedSchemas.FILTER_TO_REHEARSE)
-                    )
+                    navController.navigate(AppScreens.RehearsalSchemas.route)
                 },
                 onAddSongClick = {
                     editingSongId = null
@@ -303,6 +355,13 @@ fun AppNavigation() {
                 schemas = publishedSchemas,
                 initialFilter = initialFilter,
                 onBackClick = { navController.popBackStack() },
+                onCreateSchemaClick = {
+                    editingSchemaId = null
+                    publishTemplateName = SchemaMockData.templates.first().name
+                    publishSchemaName = ""
+                    publishSlots = SchemaMockData.templates.first().slots
+                    navController.navigate(AppScreens.PublishSchema.route)
+                },
                 onOpenSchemaClick = { schema ->
                     activeViewingSchemaSlots = schema.slots
                     navController.navigate(AppScreens.WeeklySchema.createRoute(schema.name))
@@ -324,9 +383,7 @@ fun AppNavigation() {
                 },
                 onDeleteSchemaConfirm = { schemaId ->
                     publishedSchemas = publishedSchemas.filterNot { it.id == schemaId }
-                },
-                onNavigateHome = navigateHome,
-                onNavigateRepertoire = navigateRepertoire
+                }
             )
         }
 
@@ -354,7 +411,20 @@ fun AppNavigation() {
                 onSongClick = { songId ->
                     navController.navigate(AppScreens.SongDetail.createRoute(songId))
                 },
-                onNavigateHome = navigateHome
+                onNavigateHome = navigateHome,
+                onAddSongClick = {
+                    editingSongId = null
+                    songDraft = SongDraftState(title = "", sections = emptyList())
+                    navController.navigate(AppScreens.AddSong.route)
+                },
+                onEditSongClick = { song ->
+                    editingSongId = song.id
+                    songDraft = song.toSongDraft()
+                    navController.navigate(AppScreens.SongLyrics.route)
+                },
+                onDeleteSongConfirm = { songId ->
+                    repertoireSongs = repertoireSongs.filterNot { it.id == songId }
+                }
             )
         }
 
@@ -379,14 +449,12 @@ fun AppNavigation() {
                     onEditClick = {
                         editingSongId = song.id
                         songDraft = song.toSongDraft()
-                        navController.navigate(AppScreens.AddSong.route)
+                        navController.navigate(AppScreens.SongLyrics.route)
                     },
                     onDeleteConfirm = {
                         repertoireSongs = repertoireSongs.filterNot { it.id == song.id }
                         navController.popBackStack()
-                    },
-                    onNavigateHome = navigateHome,
-                    onNavigateRepertoire = { navController.popBackStack() }
+                    }
                 )
             }
         }
@@ -411,9 +479,7 @@ fun AppNavigation() {
                 onBackClick = { navController.popBackStack() },
                 onPresentationModeClick = { songIndex ->
                     navController.navigate(AppScreens.PresentationMode.createRoute(songIndex))
-                },
-                onNavigateHome = navigateHome,
-                onNavigateRepertoire = navigateRepertoire
+                }
             )
         }
 
@@ -446,9 +512,7 @@ fun AppNavigation() {
                 onSlotClick = { slotIndex ->
                     navController.navigate(AppScreens.ChooseSong.createRoute(slotIndex))
                 },
-                onPublishComplete = savePublishedSchemaAndGoHome,
-                onNavigateHome = navigateHome,
-                onNavigateRepertoire = navigateRepertoire
+                onPublishComplete = savePublishedSchemaAndGoHome
             )
         }
 
@@ -477,9 +541,7 @@ fun AppNavigation() {
                 onPreviewSongClick = { songIndex ->
                     navController.navigate(AppScreens.PresentationMode.createRoute(songIndex))
                 },
-                onPublishComplete = savePublishedSchemaAndGoHome,
-                onNavigateHome = navigateHome,
-                onNavigateRepertoire = navigateRepertoire
+                onPublishComplete = savePublishedSchemaAndGoHome
             )
         }
 
@@ -502,15 +564,86 @@ fun AppNavigation() {
             )
         }
 
+        composable(AppScreens.RehearsalSchemas.route) {
+            RehearsalSchemasScreen(
+                schemas = publishedSchemas,
+                songs = repertoireSongs,
+                onBackClick = { navController.popBackStack() },
+                onSchemaClick = { schema ->
+                    val mappedSongs = schema.slots.map { slot ->
+                        val base = SongMockData.presentationSongs.getOrElse(slot.presentationIndex) {
+                            SongMockData.presentationSongs.first()
+                        }
+                        base.copy(
+                            id = "${schema.id}_${slot.id}",
+                            title = slot.songTitle,
+                            categoryLabel = slot.momentTitle
+                        )
+                    }
+                    activeRehearsalSongs = mappedSongs.ifEmpty { SongMockData.presentationSongs }
+                    navController.navigate(
+                        AppScreens.RehearsalMode.createRoute(songIndex = 0, isSchemaMode = true)
+                    )
+                },
+                onSongClick = { songItem ->
+                    val singleSong = PresentationSong(
+                        id = songItem.id,
+                        title = songItem.title,
+                        categoryLabel = songItem.categoryLabel,
+                        sections = songItem.resolveSections()
+                    )
+                    activeRehearsalSongs = listOf(singleSong)
+                    navController.navigate(
+                        AppScreens.RehearsalMode.createRoute(songIndex = 0, isSchemaMode = false)
+                    )
+                }
+            )
+        }
+
+        composable(
+            route = AppScreens.RehearsalMode.route,
+            arguments = listOf(
+                navArgument(AppScreens.RehearsalMode.SONG_INDEX_ARG) {
+                    type = NavType.IntType
+                    defaultValue = 0
+                },
+                navArgument(AppScreens.RehearsalMode.SCHEMA_MODE_ARG) {
+                    type = NavType.BoolType
+                    defaultValue = true
+                }
+            )
+        ) { backStackEntry ->
+            val songIndex = backStackEntry.arguments
+                ?.getInt(AppScreens.RehearsalMode.SONG_INDEX_ARG)
+                ?: 0
+            val isSchemaMode = backStackEntry.arguments
+                ?.getBoolean(AppScreens.RehearsalMode.SCHEMA_MODE_ARG)
+                ?: true
+
+            RehearsalModeScreen(
+                initialSongIndex = songIndex,
+                isSchemaMode = isSchemaMode,
+                songs = activeRehearsalSongs ?: SongMockData.presentationSongs,
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
         composable(AppScreens.AddSong.route) {
             AddSongScreen(
-                draft = songDraft,
-                autoSaveStatus = autoSaveStatus,
-                onDraftChange = updateDraft,
-                onManualSaveClick = triggerManualSave,
                 onBackClick = { navController.popBackStack() },
-                onWriteSongClick = { navigateToWizardStep(2) },
-                onStepSelected = navigateToWizardStep
+                onStartBlankTextSong = {
+                    editingSongId = null
+                    songDraft = SongDraftState(title = "", sections = emptyList())
+                    navController.navigate(AppScreens.SongLyrics.route)
+                },
+                onImportSongMethod = { _, sourceInput ->
+                    editingSongId = null
+                    songDraft = SongDraftState(
+                        title = sourceInput.ifBlank { "Jerusalén Ciudad Santa" },
+                        sections = SongMockData.defaultDraftSections
+                    )
+                    navController.navigate(AppScreens.SongLyrics.route)
+                }
             )
         }
 
@@ -521,19 +654,19 @@ fun AppNavigation() {
                 onDraftChange = updateDraft,
                 onManualSaveClick = triggerManualSave,
                 onBackClick = { navController.popBackStack() },
-                onGoToChordsClick = { navigateToWizardStep(3) },
-                onStepSelected = navigateToWizardStep
+                onNextStepClick = { navigateToEditorStep(2) },
+                onStepSelected = navigateToEditorStep
             )
         }
 
-        composable(AppScreens.SongChords.route) {
-            SongChordsScreen(
+        composable(AppScreens.SongInfo.route) {
+            SongInfoScreen(
                 draft = songDraft,
                 autoSaveStatus = autoSaveStatus,
                 onDraftChange = updateDraft,
                 onManualSaveClick = triggerManualSave,
                 onBackClick = { navController.popBackStack() },
-                onFinishSongClick = {
+                onSaveSongClick = {
                     if (songDraft.hasValidChordsSyntax()) {
                         val savedId = editingSongId ?: "song_${System.currentTimeMillis()}"
                         val savedItem = songDraft.toRepertoireSongItem(id = savedId)
@@ -545,7 +678,7 @@ fun AppNavigation() {
                         autoSaveStatus = AutoSaveStatus.InvalidSyntax
                     }
                 },
-                onStepSelected = navigateToWizardStep
+                onStepSelected = navigateToEditorStep
             )
         }
     }

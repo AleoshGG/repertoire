@@ -1,6 +1,5 @@
 package dev.aleosh.repertoire.features.songs.presentation.components
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -8,46 +7,33 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ExitToApp
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Podcasts
 import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material.icons.outlined.ZoomOut
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -67,8 +53,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.aleosh.repertoire.core.theme.FiraCodeFontFamily
+import dev.aleosh.repertoire.core.theme.RepertoireTheme
 import dev.aleosh.repertoire.core.ui.components.ChordLineParser
 import dev.aleosh.repertoire.core.ui.components.ChordLyricLine
+import dev.aleosh.repertoire.core.ui.components.RepertoireGlassDualButton
+import dev.aleosh.repertoire.core.ui.components.RepertoireGlassIconButton
+import dev.aleosh.repertoire.core.ui.components.RepertoireGlassMenu
+import dev.aleosh.repertoire.core.ui.components.RepertoireGlassMenuDivider
+import dev.aleosh.repertoire.core.ui.components.RepertoireGlassMenuItem
+import dev.aleosh.repertoire.core.ui.components.RepertoireGlassPillButton
+import dev.aleosh.repertoire.core.ui.components.RepertoireGlassVariant
 import dev.aleosh.repertoire.core.ui.components.RepertoireOutlinedTextField
 import dev.aleosh.repertoire.core.ui.components.measureChordLineRequiredWidthPx
 import dev.aleosh.repertoire.features.songs.presentation.model.SongSection
@@ -80,43 +75,93 @@ enum class LiveSessionStatus {
     Joined
 }
 
+/**
+ * Full-screen header matching `MODO PRESENTACIÓN 01` & `MODO ENSAYO 01`:
+ * glass square `X` close button on the left + song title + category subtitle.
+ */
 @Composable
-fun PresentationTopBar(
+fun PresentationSongTopHeader(
+    title: String,
+    subtitle: String,
+    onCloseClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    liveStatus: LiveSessionStatus = LiveSessionStatus.Inactive
+) {
+    val colors = RepertoireTheme.colors
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        RepertoireGlassIconButton(
+            icon = Icons.Rounded.Close,
+            contentDescription = "Cerrar",
+            onClick = onCloseClick
+        )
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontWeight = FontWeight.Bold
+                ),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (liveStatus != LiveSessionStatus.Inactive) {
+                    Text(
+                        text = if (liveStatus == LiveSessionStatus.Hosting) {
+                            "• Transmitiendo"
+                        } else {
+                            "• Conectado en vivo"
+                        },
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.chordAccent
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Control strip matching `MODO PRESENTACIÓN 01 - Live` (`38:1114`) & `- Claro` (`38:1213`):
+ * glass `● LIVE ⌄` dropdown pill (Iniciar / Unirme / Abandonar) + glass theme toggle (Sun/Moon).
+ */
+@Composable
+fun PresentationControlRow(
     isLightMode: Boolean,
-    semitoneOffset: Int,
     liveStatus: LiveSessionStatus,
-    onBackClick: () -> Unit,
     onStartLiveClick: () -> Unit,
     onJoinLiveClick: () -> Unit,
     onLeaveLiveClick: () -> Unit,
     onToggleLightMode: () -> Unit,
-    onTransposeUp: () -> Unit,
-    onTransposeDown: () -> Unit,
-    onResetTranspose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = RepertoireTheme.colors
     var liveMenuExpanded by remember { mutableStateOf(false) }
-    var optionsMenuExpanded by remember { mutableStateOf(false) }
-
-    val pillBg = if (isLightMode) LightSurfaceChip else MaterialTheme.colorScheme.surfaceContainerLowest
-    val pillContentColor = if (isLightMode) LightInkBlack else MaterialTheme.colorScheme.primary
-    val menuBg = if (isLightMode) Color.White else DarkMenuSurface
-    val menuTextColor = if (isLightMode) LightInkBlack else MaterialTheme.colorScheme.onSurface
-    val menuDividerColor = if (isLightMode) LightBorder else DarkBorder
-    val accentRed = if (isLightMode) LightChordRed else MaterialTheme.colorScheme.primary
-
     val isLiveActive = liveStatus != LiveSessionStatus.Inactive
-    val liveButtonBg by animateColorAsState(
-        targetValue = if (isLiveActive) accentRed else pillBg,
-        animationSpec = tween(200),
-        label = "live button bg"
-    )
-    val liveContentColor = if (isLiveActive) Color.White else menuTextColor
 
     val pulseTransition = rememberInfiniteTransition(label = "live dot pulse")
     val liveDotAlpha by pulseTransition.animateFloat(
         initialValue = 1f,
-        targetValue = 0.25f,
+        targetValue = 0.28f,
         animationSpec = infiniteRepeatable(
             animation = tween(750),
             repeatMode = RepeatMode.Reverse
@@ -124,153 +169,80 @@ fun PresentationTopBar(
         label = "live dot alpha"
     )
 
+    val liveVariant = when {
+        isLiveActive -> RepertoireGlassVariant.PrimaryPill
+        !isLightMode -> RepertoireGlassVariant.PrimaryPill
+        else -> RepertoireGlassVariant.Neutral
+    }
+
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Surface(
-            onClick = onBackClick,
-            modifier = Modifier.weight(1f, fill = false),
-            shape = RoundedCornerShape(8.dp),
-            color = pillBg
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "Regresar",
-                    modifier = Modifier.size(18.dp),
-                    tint = pillContentColor
-                )
-                Text(
-                    text = "Presentación",
-                    color = pillContentColor,
-                    fontSize = 16.sp,
-                    lineHeight = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.weight(1f))
-
-        // Botón LIVE al lado de los tres puntos
         Box {
-            Surface(
+            RepertoireGlassPillButton(
                 onClick = { liveMenuExpanded = true },
-                shape = RoundedCornerShape(10.dp),
-                color = liveButtonBg
-            ) {
-                Row(
+                variant = liveVariant,
+                height = 40.dp,
+                contentPadding = PaddingValues(horizontal = 14.dp)
+            ) { contentColor ->
+                Box(
                     modifier = Modifier
-                        .height(40.dp)
-                        .border(
-                            width = 1.dp,
-                            color = if (isLiveActive) accentRed else menuDividerColor,
-                            shape = RoundedCornerShape(10.dp)
-                        )
-                        .padding(horizontal = 11.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .alpha(if (isLiveActive) liveDotAlpha else 1f)
-                            .clip(CircleShape)
-                            .background(if (isLiveActive) Color.White else accentRed)
-                    )
-                    Text(
-                        text = "LIVE",
-                        color = liveContentColor,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.6.sp
-                    )
-                }
-            }
-
-            DropdownMenu(
-                expanded = liveMenuExpanded,
-                onDismissRequest = { liveMenuExpanded = false },
-                containerColor = menuBg
-            ) {
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = "Iniciar",
-                            color = menuTextColor,
-                            fontSize = 14.sp,
-                            fontWeight = if (liveStatus == LiveSessionStatus.Hosting) {
-                                FontWeight.SemiBold
+                        .size(8.dp)
+                        .alpha(if (isLiveActive) liveDotAlpha else 1f)
+                        .clip(CircleShape)
+                        .background(
+                            if (liveVariant == RepertoireGlassVariant.Neutral) {
+                                colors.chordAccent
                             } else {
-                                FontWeight.Normal
+                                contentColor
                             }
                         )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Outlined.Podcasts,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                            tint = if (liveStatus == LiveSessionStatus.Hosting) accentRed else menuTextColor
-                        )
-                    },
+                )
+                Text(
+                    text = "LIVE",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.6.sp
+                    ),
+                    color = contentColor
+                )
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = "Opciones de Live",
+                    modifier = Modifier.size(16.dp),
+                    tint = contentColor
+                )
+            }
+
+            RepertoireGlassMenu(
+                expanded = liveMenuExpanded,
+                onDismissRequest = { liveMenuExpanded = false }
+            ) {
+                RepertoireGlassMenuItem(
+                    text = "Iniciar",
+                    icon = Icons.Outlined.Podcasts,
+                    isHighlighted = liveStatus == LiveSessionStatus.Hosting,
                     onClick = {
                         liveMenuExpanded = false
                         onStartLiveClick()
                     }
                 )
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = "Unirme",
-                            color = menuTextColor,
-                            fontSize = 14.sp,
-                            fontWeight = if (liveStatus == LiveSessionStatus.Joined) {
-                                FontWeight.SemiBold
-                            } else {
-                                FontWeight.Normal
-                            }
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Outlined.Groups,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                            tint = if (liveStatus == LiveSessionStatus.Joined) accentRed else menuTextColor
-                        )
-                    },
+                RepertoireGlassMenuItem(
+                    text = "Unirme",
+                    icon = Icons.Filled.Groups,
+                    isHighlighted = liveStatus == LiveSessionStatus.Joined,
                     onClick = {
                         liveMenuExpanded = false
                         onJoinLiveClick()
                     }
                 )
-                HorizontalDivider(thickness = 1.dp, color = menuDividerColor)
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = "Salir",
-                            color = if (isLiveActive) accentRed else menuTextColor.copy(alpha = 0.45f),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ExitToApp,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                            tint = if (isLiveActive) accentRed else menuTextColor.copy(alpha = 0.45f)
-                        )
-                    },
+                RepertoireGlassMenuDivider()
+                RepertoireGlassMenuItem(
+                    text = "Abandonar",
+                    icon = Icons.AutoMirrored.Rounded.ExitToApp,
+                    isDestructive = true,
                     enabled = isLiveActive,
                     onClick = {
                         liveMenuExpanded = false
@@ -280,184 +252,11 @@ fun PresentationTopBar(
             }
         }
 
-        // Menú de tres puntos
-        Box {
-            Surface(
-                onClick = { optionsMenuExpanded = true },
-                shape = RoundedCornerShape(10.dp),
-                color = pillBg
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .border(1.dp, menuDividerColor, RoundedCornerShape(10.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.MoreVert,
-                        contentDescription = "Opciones de presentación",
-                        modifier = Modifier.size(22.dp),
-                        tint = if (isLightMode) LightInkBlack else MaterialTheme.colorScheme.onBackground
-                    )
-                }
-            }
-
-            DropdownMenu(
-                expanded = optionsMenuExpanded,
-                onDismissRequest = { optionsMenuExpanded = false },
-                containerColor = menuBg
-            ) {
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = if (isLightMode) "Modo oscuro" else "Modo claro",
-                            color = menuTextColor,
-                            fontSize = 14.sp
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = if (isLightMode) {
-                                Icons.Outlined.DarkMode
-                            } else {
-                                Icons.Outlined.LightMode
-                            },
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                            tint = menuTextColor
-                        )
-                    },
-                    onClick = {
-                        optionsMenuExpanded = false
-                        onToggleLightMode()
-                    }
-                )
-                HorizontalDivider(thickness = 1.dp, color = menuDividerColor)
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = "Subir semitono (+½)",
-                            color = menuTextColor,
-                            fontSize = 14.sp
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Rounded.ArrowUpward,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                            tint = menuTextColor
-                        )
-                    },
-                    onClick = { onTransposeUp() }
-                )
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = "Bajar semitono (-½)",
-                            color = menuTextColor,
-                            fontSize = 14.sp
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Rounded.ArrowDownward,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                            tint = menuTextColor
-                        )
-                    },
-                    onClick = { onTransposeDown() }
-                )
-                if (semitoneOffset != 0) {
-                    HorizontalDivider(thickness = 1.dp, color = menuDividerColor)
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = "Tono original",
-                                color = accentRed,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Rounded.Refresh,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                                tint = accentRed
-                            )
-                        },
-                        onClick = {
-                            optionsMenuExpanded = false
-                            onResetTranspose()
-                        }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun PresentationSongHeader(
-    title: String,
-    subtitle: String,
-    isLightMode: Boolean,
-    semitoneOffset: Int,
-    liveStatus: LiveSessionStatus,
-    onResetTranspose: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val titleColor = if (isLightMode) LightInkBlack else MaterialTheme.colorScheme.onBackground
-    val subtitleColor = if (isLightMode) LightInkSecondary else MaterialTheme.colorScheme.onSurfaceVariant
-    val accentColor = if (isLightMode) LightChordRed else MaterialTheme.colorScheme.primary
-
-    Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = title,
-            color = titleColor,
-            fontSize = 21.sp,
-            lineHeight = 26.sp,
-            fontWeight = FontWeight.SemiBold
+        RepertoireGlassIconButton(
+            icon = if (isLightMode) Icons.Outlined.DarkMode else Icons.Outlined.LightMode,
+            contentDescription = if (isLightMode) "Cambiar a modo oscuro" else "Cambiar a modo claro",
+            onClick = onToggleLightMode
         )
-        Row(
-            modifier = Modifier.padding(top = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = subtitle,
-                color = subtitleColor,
-                fontSize = 12.sp,
-                lineHeight = 18.sp
-            )
-            if (liveStatus != LiveSessionStatus.Inactive) {
-                Text(
-                    text = if (liveStatus == LiveSessionStatus.Hosting) {
-                        "• Transmitiendo"
-                    } else {
-                        "• Conectado en vivo"
-                    },
-                    color = accentColor,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-            if (semitoneOffset != 0) {
-                val sign = if (semitoneOffset > 0) "+" else ""
-                Text(
-                    text = "${sign}${semitoneOffset} st • Restablecer",
-                    color = accentColor,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .clickable(onClick = onResetTranspose)
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                )
-            }
-        }
     }
 }
 
@@ -467,8 +266,8 @@ fun PresentationSongSectionBlock(
     modifier: Modifier = Modifier,
     semitoneOffset: Int = 0,
     fontSize: TextUnit = 18.sp,
-    lyricColor: Color = MaterialTheme.colorScheme.onBackground,
-    chordColor: Color = MaterialTheme.colorScheme.primary
+    lyricColor: Color = RepertoireTheme.colors.textPrimary,
+    chordColor: Color = RepertoireTheme.colors.chordAccent
 ) {
     val lines = remember(section.chordedLyrics, semitoneOffset) {
         section.chordedLyrics
@@ -479,7 +278,7 @@ fun PresentationSongSectionBlock(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         lines.forEach { line ->
             ChordLyricLine(
@@ -588,10 +387,12 @@ fun PresentationSongLyricsBody(
             lineHeight = fontSize * 1.35f,
             fontWeight = FontWeight.Normal
         )
+        val chordFontSize = fontSize * 0.88f
         val chordStyle = baseTitleMedium.copy(
-            fontSize = fontSize,
-            lineHeight = fontSize * 1.25f,
-            fontWeight = FontWeight.SemiBold
+            fontFamily = FiraCodeFontFamily,
+            fontSize = chordFontSize,
+            lineHeight = chordFontSize * 1.25f,
+            fontWeight = FontWeight.Bold
         )
         var maxWidth = 0
         var lineCount = 0
@@ -689,9 +490,12 @@ fun PresentationSongLyricsBody(
     }
 }
 
+/**
+ * Shared glass footer for PresentationMode and RehearsalMode:
+ * left `[🔍- | 🔍+]`, optional center `1 / 9` and right `[< | >]` when browsing a schema.
+ */
 @Composable
 fun PresentationBottomControlBar(
-    isLightMode: Boolean,
     currentIndex: Int,
     totalSongs: Int,
     canZoomOut: Boolean,
@@ -700,17 +504,10 @@ fun PresentationBottomControlBar(
     onZoomInClick: () -> Unit,
     onPreviousSongClick: () -> Unit,
     onNextSongClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showSongNavigation: Boolean = true
 ) {
-    val pillBg = if (isLightMode) LightSurfaceChip else DarkMenuSurface
-    val pillBorder = if (isLightMode) LightBorder else DarkBorder
-    val iconActive = if (isLightMode) LightInkBlack else MaterialTheme.colorScheme.onBackground
-    val iconDisabled = if (isLightMode) {
-        LightInkBlack.copy(alpha = 0.25f)
-    } else {
-        MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-    }
-    val counterColor = if (isLightMode) LightInkSecondary else MaterialTheme.colorScheme.onSurfaceVariant
+    val colors = RepertoireTheme.colors
     val canGoPrevious = currentIndex > 0
     val canGoNext = currentIndex < totalSongs - 1
 
@@ -719,101 +516,35 @@ fun PresentationBottomControlBar(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Controles de Alejar / Agrandar
-        Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = pillBg
-        ) {
-            Row(
-                modifier = Modifier
-                    .height(40.dp)
-                    .border(1.dp, pillBorder, RoundedCornerShape(10.dp))
-                    .padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = onZoomOutClick,
-                    enabled = canZoomOut,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.ZoomOut,
-                        contentDescription = "Alejar texto",
-                        modifier = Modifier.size(20.dp),
-                        tint = if (canZoomOut) iconActive else iconDisabled
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(18.dp)
-                        .background(pillBorder)
-                )
-                IconButton(
-                    onClick = onZoomInClick,
-                    enabled = canZoomIn,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.ZoomIn,
-                        contentDescription = "Agrandar texto",
-                        modifier = Modifier.size(20.dp),
-                        tint = if (canZoomIn) iconActive else iconDisabled
-                    )
-                }
-            }
-        }
-
-        Text(
-            text = "${currentIndex + 1} / $totalSongs",
-            color = counterColor,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium
+        RepertoireGlassDualButton(
+            leftIcon = Icons.Outlined.ZoomOut,
+            leftContentDescription = "Alejar texto",
+            leftEnabled = canZoomOut,
+            onLeftClick = onZoomOutClick,
+            rightIcon = Icons.Outlined.ZoomIn,
+            rightContentDescription = "Agrandar texto",
+            rightEnabled = canZoomIn,
+            onRightClick = onZoomInClick
         )
 
-        // Botones simples de navegación < >
-        Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = pillBg
-        ) {
-            Row(
-                modifier = Modifier
-                    .height(40.dp)
-                    .border(1.dp, pillBorder, RoundedCornerShape(10.dp))
-                    .padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = onPreviousSongClick,
-                    enabled = canGoPrevious,
-                    modifier = Modifier.size(38.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                        contentDescription = "Canto anterior",
-                        modifier = Modifier.size(24.dp),
-                        tint = if (canGoPrevious) iconActive else iconDisabled
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(18.dp)
-                        .background(pillBorder)
-                )
-                IconButton(
-                    onClick = onNextSongClick,
-                    enabled = canGoNext,
-                    modifier = Modifier.size(38.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        contentDescription = "Siguiente canto",
-                        modifier = Modifier.size(24.dp),
-                        tint = if (canGoNext) iconActive else iconDisabled
-                    )
-                }
-            }
+        if (showSongNavigation) {
+            Text(
+                text = "${currentIndex + 1} / $totalSongs",
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                color = colors.textMuted
+            )
+
+            RepertoireGlassDualButton(
+                leftIcon = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                leftContentDescription = "Canto anterior",
+                leftEnabled = canGoPrevious,
+                onLeftClick = onPreviousSongClick,
+                rightIcon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                rightContentDescription = "Canto siguiente",
+                rightEnabled = canGoNext,
+                onRightClick = onNextSongClick,
+                iconSize = 22.dp
+            )
         }
     }
 }
@@ -823,37 +554,27 @@ fun JoinLiveSessionDialog(
     onDismiss: () -> Unit,
     onConfirmJoin: (String) -> Unit
 ) {
+    val colors = RepertoireTheme.colors
     var sessionCode by remember { mutableStateOf("CORO-42") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = DarkMenuSurface,
-        icon = {
-            Icon(
-                imageVector = Icons.Outlined.Groups,
-                contentDescription = null,
-                modifier = Modifier.size(26.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
-        },
+        containerColor = colors.cardSurfaceSolid,
         title = {
             Text(
                 text = "Unirse a sesión en vivo",
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.textPrimary
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "Ingresa el código compartido por el director para sincronizar los cantos.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp
+                    text = "Ingresa el código que compartió el director para sincronizar los cantos.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary
                 )
                 RepertoireOutlinedTextField(
-                    label = "Código de sesión",
                     value = sessionCode,
                     onValueChange = { sessionCode = it.uppercase() },
                     placeholder = "Ej. CORO-42"
@@ -863,15 +584,14 @@ fun JoinLiveSessionDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    if (sessionCode.isNotBlank()) {
-                        onConfirmJoin(sessionCode.trim())
-                    }
+                    val normalized = sessionCode.trim().ifBlank { "CORO-42" }
+                    onConfirmJoin(normalized)
                 }
             ) {
                 Text(
                     text = "Unirme",
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         },
@@ -879,17 +599,9 @@ fun JoinLiveSessionDialog(
             TextButton(onClick = onDismiss) {
                 Text(
                     text = "Cancelar",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = colors.textSecondary
                 )
             }
         }
     )
 }
-
-internal val LightInkBlack = Color(0xFF111111)
-internal val LightInkSecondary = Color(0xFF4A4A52)
-internal val LightChordRed = Color(0xFFD90429)
-private val LightSurfaceChip = Color(0xFFF2F2F5)
-private val LightBorder = Color(0xFFDCDCE2)
-private val DarkMenuSurface = Color(0xFF17171B)
-private val DarkBorder = Color(0xFF2B2A32)

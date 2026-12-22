@@ -6,18 +6,22 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,24 +30,23 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.aleosh.repertoire.core.theme.RepertoireBackgroundBox
 import dev.aleosh.repertoire.core.theme.RepertoireTheme
 import dev.aleosh.repertoire.core.ui.components.RepertoireBackTopBar
-import dev.aleosh.repertoire.core.ui.components.RepertoireSectionHeader
+import dev.aleosh.repertoire.core.ui.components.RepertoireFlatSearchBar
+import dev.aleosh.repertoire.core.ui.components.RepertoirePrimaryButton
 import dev.aleosh.repertoire.core.ui.components.rememberPopSoundPlayer
-import dev.aleosh.repertoire.features.home.presentation.components.HomeAdaptiveNavigationLayout
-import dev.aleosh.repertoire.features.home.presentation.components.HomeNavigationItem
-import dev.aleosh.repertoire.features.schemas.presentation.components.ChooseSongSearchField
 import dev.aleosh.repertoire.features.schemas.presentation.components.MusicalPublishingOverlay
-import dev.aleosh.repertoire.features.schemas.presentation.components.PublishSchemaButton
 import dev.aleosh.repertoire.features.schemas.presentation.components.SlotPagerIndicatorRow
 import dev.aleosh.repertoire.features.schemas.presentation.components.SongSearchResultsSection
 import dev.aleosh.repertoire.features.schemas.presentation.model.SchemaMockData
@@ -57,14 +60,15 @@ fun ChooseSongScreen(
     onBackClick: () -> Unit,
     onSongSelectedForSlot: (slotId: String, songTitle: String) -> Unit,
     onPreviewSongClick: (Int) -> Unit,
-    onPublishComplete: () -> Unit,
-    onNavigateHome: () -> Unit,
-    onNavigateRepertoire: () -> Unit = {}
+    onPublishComplete: () -> Unit
 ) {
+    val colors = RepertoireTheme.colors
+    val dimens = RepertoireTheme.dimens
     val safeSlots = slots.ifEmpty { SchemaMockData.templates.first().slots }
     val safeInitialPage = initialSlotIndex.coerceIn(0, safeSlots.lastIndex)
+    val isCompactPhone = LocalConfiguration.current.screenWidthDp < 600
+    val footerPadding = if (isCompactPhone) 16.dp else dimens.screenHorizontal
 
-    var selectedNavItem by rememberSaveable { mutableStateOf(HomeNavigationItem.Home) }
     var selectionBurstKey by remember { mutableIntStateOf(0) }
     var isPublishing by remember { mutableStateOf(false) }
     val searchQueriesBySlot = remember { mutableStateMapOf<String, String>() }
@@ -82,145 +86,155 @@ fun ChooseSongScreen(
         focusManager.clearFocus()
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        HomeAdaptiveNavigationLayout(
-            selectedItem = selectedNavItem,
-            onItemSelected = { item ->
-                when (item) {
-                    HomeNavigationItem.Home -> onNavigateHome()
-                    HomeNavigationItem.Repertoire -> onNavigateRepertoire()
-                    else -> selectedNavItem = item
-                }
-            }
+    RepertoireBackgroundBox(
+        modifier = Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .widthIn(max = dimens.contentMaxWidth)
+                    .fillMaxWidth()
+                    .padding(horizontal = dimens.screenHorizontal, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                RepertoireBackTopBar(
+                    title = "Publicar esquema",
+                    onBackClick = onBackClick
+                )
+                if (safeSlots.size > 1) {
+                    SlotPagerIndicatorRow(
+                        currentIndex = pagerState.currentPage,
+                        totalCount = safeSlots.size,
+                        selectionBurstKey = selectionBurstKey,
+                        onPreviousClick = {
+                            if (pagerState.currentPage > 0) {
+                                coroutineScope.launch {
+                                    pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                                }
+                            }
+                        },
+                        onNextClick = {
+                            if (pagerState.currentPage < safeSlots.lastIndex) {
+                                coroutineScope.launch {
+                                    pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                                }
+                            }
+                        }
+                    )
+                }
+            }
+
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                beyondViewportPageCount = 1
+            ) { pageIndex ->
+                val slot = safeSlots[pageIndex]
+                val query = searchQueriesBySlot[slot.id].orEmpty()
+                val pageIsLast = pageIndex == safeSlots.lastIndex
+
+                val filteredSongs = remember(query, slot.momentTitle) {
+                    if (query.isBlank()) {
+                        val matchingCategory = SchemaMockData.catalogSongs.filter {
+                            it.momentCategory.equals(slot.momentTitle, ignoreCase = true)
+                        }
+                        if (matchingCategory.isNotEmpty()) {
+                            matchingCategory + SchemaMockData.catalogSongs
+                                .filterNot { it in matchingCategory }
+                                .take(5)
+                        } else {
+                            SchemaMockData.catalogSongs.take(8)
+                        }
+                    } else {
+                        SchemaMockData.catalogSongs.filter { song ->
+                            song.title.contains(query, ignoreCase = true) ||
+                                song.momentCategory.contains(query, ignoreCase = true)
+                        }
+                    }
+                }
+
                 Column(
                     modifier = Modifier
-                        .widthIn(max = 600.dp)
-                        .fillMaxWidth()
-                        .padding(start = 32.dp, top = 24.dp, end = 32.dp, bottom = 8.dp)
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = dimens.screenHorizontal, vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    RepertoireBackTopBar(
-                        title = "Publicar esquema",
-                        onBackClick = onBackClick
-                    )
-                    if (safeSlots.size > 1) {
-                        SlotPagerIndicatorRow(
-                            currentIndex = pagerState.currentPage,
-                            totalCount = safeSlots.size,
-                            selectionBurstKey = selectionBurstKey,
-                            onPreviousClick = {
-                                if (pagerState.currentPage > 0) {
-                                    coroutineScope.launch {
-                                        pagerState.animateScrollToPage(pagerState.currentPage - 1)
-                                    }
-                                }
-                            },
-                            onNextClick = {
-                                if (pagerState.currentPage < safeSlots.lastIndex) {
-                                    coroutineScope.launch {
-                                        pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                                    }
-                                }
-                            },
-                            modifier = Modifier.padding(top = 12.dp)
-                        )
-                    }
-                }
-
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    beyondViewportPageCount = 1
-                ) { pageIndex ->
-                    val slot = safeSlots[pageIndex]
-                    val query = searchQueriesBySlot[slot.id].orEmpty()
-
-                    val filteredSongs = remember(query, slot.momentTitle) {
-                        if (query.isBlank()) {
-                            val matchingCategory = SchemaMockData.catalogSongs.filter {
-                                it.momentCategory.equals(slot.momentTitle, ignoreCase = true)
-                            }
-                            if (matchingCategory.isNotEmpty()) {
-                                matchingCategory
-                            } else {
-                                SchemaMockData.catalogSongs.take(5)
-                            }
-                        } else {
-                            SchemaMockData.catalogSongs.filter { song ->
-                                song.title.contains(query, ignoreCase = true) ||
-                                    song.momentCategory.contains(query, ignoreCase = true)
-                            }
-                        }
-                    }
-
                     Column(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(start = 32.dp, top = 8.dp, end = 32.dp, bottom = 24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .widthIn(max = dimens.contentMaxWidth)
+                            .fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .widthIn(max = 600.dp)
-                                .fillMaxWidth()
-                        ) {
-                            RepertoireSectionHeader(
-                                title = "Busca un canto de ${slot.momentTitle.lowercase()}",
-                                subtitle = "Desliza a los lados para cambiar de momento"
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "Canto de ${slot.momentTitle.lowercase()}",
+                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                                color = colors.textPrimary
                             )
-                            ChooseSongSearchField(
-                                query = query,
-                                onQueryChange = { searchQueriesBySlot[slot.id] = it },
-                                onVoiceSearchClick = {},
-                                modifier = Modifier.padding(top = 18.dp)
-                            )
-                            SongSearchResultsSection(
-                                songs = filteredSongs,
-                                selectedSongTitle = slot.songTitle,
-                                onSelectSongClick = { song ->
-                                    onSongSelectedForSlot(slot.id, song.title)
-                                    selectionBurstKey++
-                                    playPopSound()
-                                    hapticFeedback.performHapticFeedback(
-                                        HapticFeedbackType.TextHandleMove
-                                    )
+                            Text(
+                                text = if (pageIsLast) {
+                                    "Último momento · Listo para publicar"
+                                } else {
+                                    "Desliza a los lados para cambiar de momento"
                                 },
-                                onPreviewSongClick = { song ->
-                                    onPreviewSongClick(song.presentationIndex)
-                                },
-                                modifier = Modifier.padding(top = 24.dp)
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textMuted
                             )
                         }
-                    }
-                }
 
-                AnimatedVisibility(
-                    visible = isLastPage,
-                    enter = expandVertically(tween(240)) + fadeIn(tween(220)),
-                    exit = shrinkVertically(tween(200)) + fadeOut(tween(150))
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .widthIn(max = 600.dp)
-                            .fillMaxWidth()
-                            .padding(start = 32.dp, end = 32.dp, top = 8.dp, bottom = 16.dp)
-                    ) {
-                        PublishSchemaButton(
-                            onClick = {
-                                focusManager.clearFocus()
-                                isPublishing = true
+                        RepertoireFlatSearchBar(
+                            query = query,
+                            onQueryChange = { searchQueriesBySlot[slot.id] = it },
+                            placeholder = "Busca un canto",
+                            onVoiceSearchClick = {}
+                        )
+
+                        SongSearchResultsSection(
+                            songs = filteredSongs,
+                            selectedSongTitle = slot.songTitle,
+                            onSelectSongClick = { song ->
+                                onSongSelectedForSlot(slot.id, song.title)
+                                selectionBurstKey++
+                                playPopSound()
+                                hapticFeedback.performHapticFeedback(
+                                    HapticFeedbackType.TextHandleMove
+                                )
+                            },
+                            onPreviewSongClick = { song ->
+                                onPreviewSongClick(song.presentationIndex)
                             }
                         )
                     }
+                }
+            }
+
+            AnimatedVisibility(
+                visible = isLastPage,
+                enter = expandVertically(tween(240)) + fadeIn(tween(220)),
+                exit = shrinkVertically(tween(200)) + fadeOut(tween(150))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .widthIn(max = dimens.contentMaxWidth)
+                        .fillMaxWidth()
+                        .padding(horizontal = footerPadding, vertical = 12.dp)
+                ) {
+                    RepertoirePrimaryButton(
+                        text = "Publicar",
+                        trailingIcon = Icons.AutoMirrored.Rounded.ArrowForward,
+                        onClick = {
+                            focusManager.clearFocus()
+                            isPublishing = true
+                        }
+                    )
                 }
             }
         }
@@ -236,9 +250,9 @@ fun ChooseSongScreen(
     }
 }
 
-@Preview(name = "Elegir canto con pager", showBackground = true, widthDp = 428, heightDp = 926)
+@Preview(name = "ELEGIR CANTO 01 - Paso 1", showBackground = true, widthDp = 430, heightDp = 932)
 @Composable
-private fun ChooseSongScreenPreview() {
+private fun ChooseSongScreenStep1Preview() {
     RepertoireTheme {
         ChooseSongScreen(
             slots = SchemaMockData.templates.first().slots,
@@ -246,8 +260,23 @@ private fun ChooseSongScreenPreview() {
             onBackClick = {},
             onSongSelectedForSlot = { _, _ -> },
             onPreviewSongClick = {},
-            onPublishComplete = {},
-            onNavigateHome = {}
+            onPublishComplete = {}
+        )
+    }
+}
+
+@Preview(name = "ELEGIR CANTO 01 - Final", showBackground = true, widthDp = 430, heightDp = 932)
+@Composable
+private fun ChooseSongScreenFinalPreview() {
+    RepertoireTheme {
+        val slots = SchemaMockData.templates.first().slots
+        ChooseSongScreen(
+            slots = slots,
+            initialSlotIndex = slots.lastIndex,
+            onBackClick = {},
+            onSongSelectedForSlot = { _, _ -> },
+            onPreviewSongClick = {},
+            onPublishComplete = {}
         )
     }
 }

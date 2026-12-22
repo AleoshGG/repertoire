@@ -2,6 +2,9 @@ package dev.aleosh.repertoire.features.home.presentation.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,26 +13,34 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.aleosh.repertoire.R
+import dev.aleosh.repertoire.core.theme.RepertoireBackgroundBox
 import dev.aleosh.repertoire.core.theme.RepertoireTheme
 
+/**
+ * Director bento grid matching `HOME 01` ("Espacio para el director"):
+ * left tall tile ("Añadir Canto") + right stacked horizontal tiles ("Publicar", "Esquemas"),
+ * each with image backdrop, subtle translucent border, and circular `>` affordance badge.
+ */
 @Composable
 fun HomeDirectorSection(
     onAddSongClick: () -> Unit,
@@ -37,47 +48,49 @@ fun HomeDirectorSection(
     onSecondOptionClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        SectionHeader(
-            title = "Espacio para el director",
-            subtitle = "Opciones recurrentes como director musical"
+    val colors = RepertoireTheme.colors
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            text = "Espacio para el director",
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = colors.textPrimary
         )
+
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(28.dp)
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            DirectorButton(
+            DirectorTallTile(
                 text = "Añadir\nCanto",
                 imageRes = R.drawable.home_option_01,
                 onClick = onAddSongClick,
                 modifier = Modifier
-                    .weight(0.45f)
-                    .height(148.dp),
-                containerColor = MaterialTheme.colorScheme.primaryContainer
+                    .weight(0.46f)
+                    .height(144.dp)
             )
             Column(
-                modifier = Modifier.weight(0.55f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.weight(0.54f),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                DirectorButton(
+                DirectorCompactTile(
                     text = "Publicar",
                     imageRes = R.drawable.home_option_02,
                     onClick = onFirstOptionClick,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(70.dp),
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        .height(66.dp)
                 )
-                DirectorButton(
+                DirectorCompactTile(
                     text = "Esquemas",
                     imageRes = R.drawable.home_option_03,
                     onClick = onSecondOptionClick,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(70.dp),
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        .height(66.dp)
                 )
             }
         }
@@ -85,81 +98,142 @@ fun HomeDirectorSection(
 }
 
 @Composable
-private fun DirectorButton(
+private fun DirectorTallTile(
     text: String,
     @DrawableRes imageRes: Int,
     onClick: () -> Unit,
-    containerColor: Color,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        color = containerColor
+    val shapes = RepertoireTheme.shapes
+
+    Box(
+        modifier = modifier
+            .clip(shapes.card)
+            .border(1.dp, Color.White.copy(alpha = 0.32f), shapes.card)
+            .clickable(onClick = onClick)
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Image(
-                painter = painterResource(id = imageRes),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-                colorFilter = ColorFilter.tint(
-                    Color.Black.copy(alpha = 0.5f),
-                    blendMode = BlendMode.SrcAtop
+        Image(
+            painter = painterResource(id = imageRes),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0x3D0D0A14),
+                            Color(0xB80D0A14)
+                        )
+                    )
                 )
+        )
+        DirectorChevronBadge(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(12.dp)
+        )
+        Text(
+            text = text,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            style = MaterialTheme.typography.headlineSmall.copy(
+                fontSize = 20.sp,
+                lineHeight = 24.sp,
+                fontWeight = FontWeight.Bold
+            ),
+            color = Color.White
+        )
+    }
+}
+
+@Composable
+private fun DirectorCompactTile(
+    text: String,
+    @DrawableRes imageRes: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shapes = RepertoireTheme.shapes
+
+    Box(
+        modifier = modifier
+            .clip(shapes.card)
+            .border(1.dp, Color.White.copy(alpha = 0.32f), shapes.card)
+            .clickable(onClick = onClick)
+    ) {
+        Image(
+            painter = painterResource(id = imageRes),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0x3D0D0A14),
+                            Color(0xAD0D0A14)
+                        )
+                    )
+                )
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 16.dp, end = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold
+                ),
+                color = Color.White
             )
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = text,
-                    color = Color.White, // Usamos texto blanco para contrastar con la imagen oscura
-                    fontSize = 28.sp,
-                    lineHeight = 30.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
-                )
-            }
+            DirectorChevronBadge()
         }
     }
 }
 
 @Composable
-internal fun SectionHeader(
-    title: String,
-    subtitle: String,
+private fun DirectorChevronBadge(
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier) {
-        Text(
-            text = title,
-            color = MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold
-        )
-        Text(
-            text = subtitle,
-            modifier = Modifier.padding(top = 6.dp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall
+    Box(
+        modifier = modifier
+            .size(28.dp)
+            .clip(CircleShape)
+            .background(Color.Black.copy(alpha = 0.38f))
+            .border(1.dp, Color.White.copy(alpha = 0.32f), CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+            tint = Color.White
         )
     }
 }
 
-@Preview(name = "Espacio para el director", showBackground = true, widthDp = 428)
+@Preview(name = "HomeDirectorSection 01", showBackground = true, widthDp = 430)
 @Composable
 private fun HomeDirectorSectionPreview() {
     RepertoireTheme {
-        HomeDirectorSection(
-            onAddSongClick = {},
-            onFirstOptionClick = {},
-            onSecondOptionClick = {},
-            modifier = Modifier.padding(32.dp)
-        )
+        RepertoireBackgroundBox(modifier = Modifier.padding(24.dp)) {
+            HomeDirectorSection(
+                onAddSongClick = {},
+                onFirstOptionClick = {},
+                onSecondOptionClick = {}
+            )
+        }
     }
 }

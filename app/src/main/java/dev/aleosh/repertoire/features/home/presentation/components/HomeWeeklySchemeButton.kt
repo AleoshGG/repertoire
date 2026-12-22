@@ -1,25 +1,26 @@
 package dev.aleosh.repertoire.features.home.presentation.components
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -27,60 +28,92 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.aleosh.repertoire.R
+import dev.aleosh.repertoire.core.theme.RepertoireBackgroundBox
 import dev.aleosh.repertoire.core.theme.RepertoireTheme
 
+/**
+ * Priority #1 hero card matching `HOME 01` ("Para la semana" → "Esquema Semanal" + "Ver" pill).
+ */
 @Composable
 fun HomeWeeklySchemeButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(164.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer
+    val colors = RepertoireTheme.colors
+    val shapes = RepertoireTheme.shapes
+    val glassPrimary = RepertoireTheme.glass.primaryPill
+    val sheen = glassPrimary.sheenBrush()
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            // Capa de fondo: Imagen
+        Text(
+            text = "Para la semana",
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = colors.textPrimary
+        )
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(132.dp)
+                .clip(shapes.card)
+                .border(1.dp, Color.White.copy(alpha = 0.28f), shapes.card)
+                .clickable(onClick = onClick)
+        ) {
             Image(
                 painter = painterResource(id = R.drawable.home_schema_01),
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-                colorFilter = ColorFilter.tint(
-                    Color.Black.copy(alpha = 0.3f),
-                    blendMode = BlendMode.SrcAtop
-                )
+                contentScale = ContentScale.Crop
             )
-            
-            // Capa de contenido: Texto y botón
-            Box(modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 28.dp, vertical = 22.dp)
+
+            // Scrim gradient for sharp legibility of the white title
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(
+                                Color(0xCC0D0A14),
+                                Color(0x880D0A14),
+                                Color(0x660D0A14)
+                            )
+                        )
+                    )
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 22.dp, vertical = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Esquema\nsemanal",
-                    modifier = Modifier.align(Alignment.CenterStart),
-                    color = MaterialTheme.colorScheme.primary,
-                    fontSize = 34.sp,
-                    lineHeight = 34.sp,
-                    fontWeight = FontWeight.Bold
+                    text = "Esquema\nSemanal",
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        fontSize = 25.sp,
+                        lineHeight = 29.sp,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = Color.White
                 )
-                Row(
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                    verticalAlignment = Alignment.CenterVertically
+
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(glassPrimary.fillBrush())
+                        .then(if (sheen != null) Modifier.background(sheen) else Modifier)
+                        .border(glassPrimary.borderWidth, glassPrimary.borderBrush(), CircleShape)
+                        .padding(horizontal = 24.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "Ver",
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = glassPrimary.contentColor
                     )
                 }
             }
@@ -88,13 +121,12 @@ fun HomeWeeklySchemeButton(
     }
 }
 
-@Preview(name = "Esquema semanal", showBackground = true, widthDp = 428)
+@Preview(name = "HomeWeeklySchemeButton 01", showBackground = true, widthDp = 430)
 @Composable
 private fun HomeWeeklySchemeButtonPreview() {
     RepertoireTheme {
-        HomeWeeklySchemeButton(
-            onClick = {},
-            modifier = Modifier.padding(32.dp)
-        )
+        RepertoireBackgroundBox(modifier = Modifier.padding(24.dp)) {
+            HomeWeeklySchemeButton(onClick = {})
+        }
     }
 }

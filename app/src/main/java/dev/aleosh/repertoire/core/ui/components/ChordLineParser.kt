@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.aleosh.repertoire.core.theme.FiraCodeFontFamily
+import dev.aleosh.repertoire.core.theme.RepertoireTheme
 import kotlin.math.roundToInt
 
 data class PositionedChord(
@@ -238,8 +240,8 @@ fun ChordLyricLine(
     isChorus: Boolean,
     modifier: Modifier = Modifier,
     fontSize: TextUnit = 19.sp,
-    lyricColor: Color = MaterialTheme.colorScheme.onBackground,
-    chordColor: Color = MaterialTheme.colorScheme.primary
+    lyricColor: Color = RepertoireTheme.colors.textPrimary,
+    chordColor: Color = RepertoireTheme.colors.chordAccent
 ) {
     val parsed = remember(rawLine) { ChordLineParser.parse(rawLine) }
     val textMeasurer = rememberTextMeasurer()
@@ -251,14 +253,16 @@ fun ChordLyricLine(
         fontWeight = if (isChorus) FontWeight.Bold else FontWeight.Normal,
         color = lyricColor
     )
+    val chordFontSize = fontSize * 0.88f
     val chordStyle = MaterialTheme.typography.titleMedium.copy(
-        fontSize = fontSize,
-        lineHeight = fontSize * 1.25f,
-        fontWeight = FontWeight.SemiBold,
+        fontFamily = FiraCodeFontFamily,
+        fontSize = chordFontSize,
+        lineHeight = chordFontSize * 1.25f,
+        fontWeight = FontWeight.Bold,
         color = chordColor
     )
 
-    val chordRowHeight = with(density) { (fontSize * 1.25f).toDp() }
+    val chordRowHeight = with(density) { (chordFontSize * 1.32f).toDp() }
     val minChordGapPx = with(density) { 10.dp.roundToPx() }
 
     val chordPlacements = remember(parsed, lyricStyle, chordStyle, minChordGapPx) {

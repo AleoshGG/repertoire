@@ -6,38 +6,40 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import dev.aleosh.repertoire.core.theme.RepertoireBackgroundBox
 import dev.aleosh.repertoire.core.theme.RepertoireTheme
 import dev.aleosh.repertoire.core.ui.components.RepertoireBackTopBar
-import dev.aleosh.repertoire.core.ui.components.RepertoireOutlinedTextField
-import dev.aleosh.repertoire.core.ui.components.RepertoireSectionHeader
-import dev.aleosh.repertoire.features.home.presentation.components.HomeAdaptiveNavigationLayout
-import dev.aleosh.repertoire.features.home.presentation.components.HomeNavigationItem
+import dev.aleosh.repertoire.core.ui.components.RepertoireGroupedListCard
+import dev.aleosh.repertoire.core.ui.components.RepertoireListRowDivider
+import dev.aleosh.repertoire.core.ui.components.RepertoireListSectionHeader
+import dev.aleosh.repertoire.core.ui.components.RepertoirePrimaryButton
+import dev.aleosh.repertoire.core.ui.components.SchemaSongListRow
 import dev.aleosh.repertoire.features.schemas.presentation.components.MusicalPublishingOverlay
-import dev.aleosh.repertoire.features.schemas.presentation.components.OrderedSongsSection
-import dev.aleosh.repertoire.features.schemas.presentation.components.PublishSchemaButton
+import dev.aleosh.repertoire.features.schemas.presentation.components.SchemaNameInputField
 import dev.aleosh.repertoire.features.schemas.presentation.components.SchemaTemplateSelectorRow
 import dev.aleosh.repertoire.features.schemas.presentation.model.SchemaMockData
 import dev.aleosh.repertoire.features.schemas.presentation.model.SchemaSongSlot
@@ -52,11 +54,13 @@ fun PublishSchemaScreen(
     onAddSlotClick: () -> Unit,
     onBackClick: () -> Unit,
     onSlotClick: (slotIndex: Int) -> Unit,
-    onPublishComplete: () -> Unit,
-    onNavigateHome: () -> Unit,
-    onNavigateRepertoire: () -> Unit = {}
+    onPublishComplete: () -> Unit
 ) {
-    var selectedNavItem by rememberSaveable { mutableStateOf(HomeNavigationItem.Home) }
+    val dimens = RepertoireTheme.dimens
+    val focusManager = LocalFocusManager.current
+    val isCompactPhone = LocalConfiguration.current.screenWidthDp < 600
+    val footerPadding = if (isCompactPhone) 16.dp else dimens.screenHorizontal
+
     var isPublishing by remember { mutableStateOf(false) }
     var showNameError by rememberSaveable { mutableStateOf(false) }
 
@@ -64,106 +68,102 @@ fun PublishSchemaScreen(
         SchemaMockData.WEEKLY_TEMPLATE_NAME,
         ignoreCase = true
     )
-    val focusManager = LocalFocusManager.current
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        HomeAdaptiveNavigationLayout(
-            selectedItem = selectedNavItem,
-            onItemSelected = { item ->
-                when (item) {
-                    HomeNavigationItem.Home -> onNavigateHome()
-                    HomeNavigationItem.Repertoire -> onNavigateRepertoire()
-                    else -> selectedNavItem = item
-                }
-            }
+    RepertoireBackgroundBox(
+        modifier = Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .imePadding()
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
+                    .widthIn(max = dimens.contentMaxWidth)
+                    .fillMaxWidth()
+                    .weight(1f)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 32.dp, vertical = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .padding(horizontal = dimens.screenHorizontal, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                Column(
-                    modifier = Modifier
-                        .widthIn(max = 600.dp)
-                        .fillMaxWidth()
+                RepertoireBackTopBar(
+                    title = "Publicar esquema",
+                    onBackClick = onBackClick
+                )
+
+                SchemaTemplateSelectorRow(
+                    selectedTemplateName = selectedTemplateName,
+                    templateNames = SchemaMockData.templates.map { it.name },
+                    onTemplateSelected = { template ->
+                        onTemplateSelected(template)
+                        if (template.equals(SchemaMockData.WEEKLY_TEMPLATE_NAME, ignoreCase = true)) {
+                            showNameError = false
+                        }
+                    },
+                    onAddSlotClick = onAddSlotClick
+                )
+
+                // Si se selecciona "Esquema Semanal", el campo de nombre desaparece
+                AnimatedVisibility(
+                    visible = !isWeeklyTemplate,
+                    enter = expandVertically(tween(220)) + fadeIn(tween(180)),
+                    exit = shrinkVertically(tween(200)) + fadeOut(tween(140))
                 ) {
-                    RepertoireBackTopBar(
-                        title = "Publicar esquema",
-                        onBackClick = onBackClick
-                    )
-                    RepertoireSectionHeader(
-                        title = "Publica un esquema de canto",
-                        subtitle = "Busca cantos y agrégalos a un esquema",
-                        modifier = Modifier.padding(top = 18.dp)
-                    )
-                    SchemaTemplateSelectorRow(
-                        selectedTemplateName = selectedTemplateName,
-                        templateNames = SchemaMockData.templates.map { it.name },
-                        onTemplateSelected = { template ->
-                            onTemplateSelected(template)
-                            if (template.equals(SchemaMockData.WEEKLY_TEMPLATE_NAME, ignoreCase = true)) {
-                                showNameError = false
-                            }
+                    SchemaNameInputField(
+                        value = schemaName,
+                        onValueChange = {
+                            onSchemaNameChange(it)
+                            if (it.isNotBlank()) showNameError = false
                         },
-                        onAddSlotClick = onAddSlotClick,
-                        modifier = Modifier.padding(top = 18.dp)
+                        showError = showNameError
+                    )
+                }
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    RepertoireListSectionHeader(
+                        title = "Cantos del esquema",
+                        countLabel = "${slots.size} ${if (slots.size == 1) "momento" else "momentos"}"
                     )
 
-                    // Si se selecciona "Esquema Semanal", el campo de nombre desaparece
-                    AnimatedVisibility(
-                        visible = !isWeeklyTemplate,
-                        enter = expandVertically(tween(220)) + fadeIn(tween(180)),
-                        exit = shrinkVertically(tween(200)) + fadeOut(tween(140))
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 16.dp)
-                        ) {
-                            RepertoireOutlinedTextField(
-                                label = "Nombre del esquema",
-                                value = schemaName,
-                                onValueChange = {
-                                    onSchemaNameChange(it)
-                                    if (it.isNotBlank()) showNameError = false
-                                },
-                                placeholder = "Ej. Misa Domingo de Ramos"
-                            )
-                            if (showNameError) {
-                                Text(
-                                    text = "Ingresa un nombre para identificar este esquema",
-                                    modifier = Modifier.padding(top = 6.dp),
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontSize = 12.sp
+                    RepertoireGroupedListCard {
+                        slots.forEachIndexed { index, slot ->
+                            key(slot.id) {
+                                SchemaSongListRow(
+                                    momentLabel = slot.momentTitle,
+                                    songTitle = slot.songTitle,
+                                    onClick = { onSlotClick(index) }
                                 )
+                                if (index < slots.lastIndex) {
+                                    RepertoireListRowDivider()
+                                }
                             }
                         }
                     }
-
-                    OrderedSongsSection(
-                        title = "Selecciona cada uno de los cantos",
-                        songs = slots,
-                        onSongClick = { slot ->
-                            val index = slots.indexOfFirst { it.id == slot.id }.coerceAtLeast(0)
-                            onSlotClick(index)
-                        },
-                        modifier = Modifier.padding(top = 28.dp)
-                    )
-                    PublishSchemaButton(
-                        onClick = {
-                            focusManager.clearFocus()
-                            if (!isWeeklyTemplate && schemaName.isBlank()) {
-                                showNameError = true
-                            } else {
-                                isPublishing = true
-                            }
-                        },
-                        modifier = Modifier.padding(top = 32.dp, bottom = 8.dp)
-                    )
                 }
+            }
+
+            Box(
+                modifier = Modifier
+                    .widthIn(max = dimens.contentMaxWidth)
+                    .fillMaxWidth()
+                    .padding(horizontal = footerPadding, vertical = 12.dp)
+            ) {
+                RepertoirePrimaryButton(
+                    text = "Publicar",
+                    onClick = {
+                        focusManager.clearFocus()
+                        if (!isWeeklyTemplate && schemaName.isBlank()) {
+                            showNameError = true
+                        } else {
+                            isPublishing = true
+                        }
+                    }
+                )
             }
         }
 
@@ -178,7 +178,7 @@ fun PublishSchemaScreen(
     }
 }
 
-@Preview(name = "Publicar esquema", showBackground = true, widthDp = 428, heightDp = 926)
+@Preview(name = "PUBLICAR ESQUEMA 01", showBackground = true, widthDp = 430, heightDp = 932)
 @Composable
 private fun PublishSchemaScreenPreview() {
     RepertoireTheme {
@@ -191,8 +191,7 @@ private fun PublishSchemaScreenPreview() {
             onAddSlotClick = {},
             onBackClick = {},
             onSlotClick = {},
-            onPublishComplete = {},
-            onNavigateHome = {}
+            onPublishComplete = {}
         )
     }
 }

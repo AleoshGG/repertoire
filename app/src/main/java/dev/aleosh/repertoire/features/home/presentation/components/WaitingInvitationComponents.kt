@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -34,13 +33,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import dev.aleosh.repertoire.core.theme.RepertoireTheme
+import dev.aleosh.repertoire.core.ui.components.RepertoirePrimaryButton
 
+/**
+ * Top identity bar matching `PÁGINA DE ESPERA 01` (`33:1019`): translucent dark card,
+ * circular user avatar, name + monospace hash, and primary copy button.
+ */
 @Composable
 fun WaitingUserIdentityCard(
     nickname: String,
@@ -50,12 +55,16 @@ fun WaitingUserIdentityCard(
     onCopyHashClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = RepertoireTheme.colors
+    val shapes = RepertoireTheme.shapes
+    val dimens = RepertoireTheme.dimens
+
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color.Black)
-            .border(1.dp, WaitingCardBorder, RoundedCornerShape(14.dp))
+            .clip(shapes.glassButton)
+            .background(colors.cardSurface)
+            .border(dimens.borderThin, colors.borderSubtle, shapes.glassButton)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -77,9 +86,8 @@ fun WaitingUserIdentityCard(
             } else {
                 Text(
                     text = initials,
-                    color = Color.White,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onPrimary
                 )
             }
         }
@@ -90,23 +98,22 @@ fun WaitingUserIdentityCard(
         ) {
             Text(
                 text = nickname,
-                color = Color.White,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = hash,
-                color = MaterialTheme.colorScheme.primary,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                fontFamily = FontFamily.Monospace
+                style = RepertoireTheme.typography.codeHash.copy(fontSize = 12.sp),
+                color = colors.textSecondary,
+                maxLines = 1
             )
         }
 
-        // Botón sólido de copiar (sin fondo transparente)
         Surface(
             onClick = onCopyHashClick,
-            shape = RoundedCornerShape(10.dp),
+            shape = shapes.chip,
             color = MaterialTheme.colorScheme.primary
         ) {
             Box(
@@ -116,24 +123,32 @@ fun WaitingUserIdentityCard(
                 Icon(
                     imageVector = Icons.Filled.ContentCopy,
                     contentDescription = "Copiar hash",
-                    modifier = Modifier.size(17.dp),
-                    tint = Color.White
+                    modifier = Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.onPrimary
                 )
             }
         }
     }
 }
 
+/**
+ * Center invitation graphic matching `PÁGINA DE ESPERA 01` (`33:1028`):
+ * outer subtle glass ring (164dp), frosted inner glass ring (124dp), and solid primary
+ * mail core (78dp) with filled white mail icon.
+ */
 @Composable
 fun WaitingInvitationHero(
     modifier: Modifier = Modifier
 ) {
+    val colors = RepertoireTheme.colors
+    val glassNeutral = RepertoireTheme.glass.neutral
+
     val pulseTransition = rememberInfiniteTransition(label = "waiting pulse")
     val outerScale by pulseTransition.animateFloat(
         initialValue = 0.96f,
         targetValue = 1.04f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1600),
+            animation = tween(durationMillis = 1700),
             repeatMode = RepeatMode.Reverse
         ),
         label = "outer pulse scale"
@@ -142,72 +157,85 @@ fun WaitingInvitationHero(
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
-        // Anillos sólidos concéntricos con ícono relleno blanco sobre color principal
         Box(
             modifier = Modifier.size(168.dp),
             contentAlignment = Alignment.Center
         ) {
+            // Outer subtle glass halo
             Box(
                 modifier = Modifier
                     .size(164.dp)
                     .scale(outerScale)
                     .clip(CircleShape)
-                    .background(WaitingRingOuterSolid)
-                    .border(1.dp, WaitingRingBorderOuter, CircleShape)
+                    .background(Color.White.copy(alpha = 0.05f))
+                    .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
             )
+            // Frosted glass ring
             Box(
                 modifier = Modifier
-                    .size(122.dp)
+                    .size(124.dp)
                     .clip(CircleShape)
-                    .background(WaitingRingMiddleSolid)
-                    .border(1.dp, WaitingRingBorderMiddle, CircleShape)
+                    .background(glassNeutral.fillBrush())
+                    .border(glassNeutral.borderWidth, glassNeutral.borderBrush(), CircleShape)
             )
+            // Primary mail core
             Box(
                 modifier = Modifier
-                    .size(80.dp)
+                    .size(78.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
+                    .background(MaterialTheme.colorScheme.primary)
+                    .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Filled.Mail,
                     contentDescription = "Esperando invitación",
-                    modifier = Modifier.size(36.dp),
-                    tint = Color.White
+                    modifier = Modifier.size(34.dp),
+                    tint = MaterialTheme.colorScheme.onPrimary
                 )
             }
         }
 
         Column(
+            modifier = Modifier.padding(horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
                 text = "Espera a la invitación",
-                color = Color.White,
-                fontSize = 25.sp,
-                lineHeight = 32.sp,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineLarge.copy(
+                    fontSize = 24.sp,
+                    lineHeight = 30.sp
+                ),
+                color = colors.textPrimary,
                 textAlign = TextAlign.Center
             )
             Text(
-                text = "Comparte tu hash con el director de tu coro. En cuanto te agregue a un grupo, accederás automáticamente.",
-                color = WaitingMutedText,
-                fontSize = 13.sp,
-                lineHeight = 20.sp,
+                text = "Comparte tu hash con tu director para entrar automáticamente al grupo.",
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp
+                ),
+                color = colors.textSecondary,
                 textAlign = TextAlign.Center
             )
         }
     }
 }
 
+/**
+ * Footer matching `PÁGINA DE ESPERA 01`: hairline divider with "¿Eres director?"
+ * and full-width solid primary CTA "Iniciar grupo".
+ */
 @Composable
 fun WaitingStartGroupFooter(
     onStartGroupClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = RepertoireTheme.colors
+
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -220,54 +248,24 @@ fun WaitingStartGroupFooter(
         ) {
             HorizontalDivider(
                 modifier = Modifier.weight(1f),
-                thickness = 1.dp,
-                color = WaitingCardBorder
+                thickness = RepertoireTheme.dimens.dividerThickness,
+                color = colors.divider
             )
             Text(
-                text = "¿Eres director musical?",
-                color = WaitingMutedText,
-                fontSize = 12.sp
+                text = "¿Eres director?",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary
             )
             HorizontalDivider(
                 modifier = Modifier.weight(1f),
-                thickness = 1.dp,
-                color = WaitingCardBorder
+                thickness = RepertoireTheme.dimens.dividerThickness,
+                color = colors.divider
             )
         }
 
-        Surface(
-            onClick = onStartGroupClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp),
-            shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.primary
-        ) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "Iniciar grupo",
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-        }
-
-        Text(
-            text = "Crea tu grupo y administra cantos, esquemas e integrantes.",
-            color = WaitingMutedText,
-            fontSize = 11.sp,
-            textAlign = TextAlign.Center
+        RepertoirePrimaryButton(
+            text = "Iniciar grupo",
+            onClick = onStartGroupClick
         )
     }
 }
-
-private val WaitingCardBorder = Color(0xFF2B2A32)
-private val WaitingRingOuterSolid = Color(0xFF1D1116)
-private val WaitingRingBorderOuter = Color(0xFF3E1824)
-private val WaitingRingMiddleSolid = Color(0xFF2C131A)
-private val WaitingRingBorderMiddle = Color(0xFF5D1D30)
-private val WaitingMutedText = Color(0xFF8E8E96)

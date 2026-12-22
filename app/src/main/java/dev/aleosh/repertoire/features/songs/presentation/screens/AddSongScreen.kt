@@ -1,132 +1,125 @@
 package dev.aleosh.repertoire.features.songs.presentation.screens
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import dev.aleosh.repertoire.core.theme.RepertoireBackgroundBox
 import dev.aleosh.repertoire.core.theme.RepertoireTheme
-import dev.aleosh.repertoire.core.ui.components.RepertoireOutlinedTextField
-import dev.aleosh.repertoire.core.ui.components.RepertoireSectionHeader
-import dev.aleosh.repertoire.features.songs.presentation.components.AddSongWizardScaffold
-import dev.aleosh.repertoire.features.songs.presentation.components.LiturgicalSectionCard
-import dev.aleosh.repertoire.features.songs.presentation.components.MusicalKeySelectorRow
-import dev.aleosh.repertoire.features.songs.presentation.components.SongCharacteristicsSection
-import dev.aleosh.repertoire.features.songs.presentation.model.AutoSaveStatus
-import dev.aleosh.repertoire.features.songs.presentation.model.SongDraftState
+import dev.aleosh.repertoire.core.ui.components.RepertoireBackTopBar
+import dev.aleosh.repertoire.features.songs.presentation.components.AddSongMethod
+import dev.aleosh.repertoire.features.songs.presentation.components.AddSongMethodGrid
+import dev.aleosh.repertoire.features.songs.presentation.components.AddSongQuickImportDialog
 
+/**
+ * Entry hub matching `AGREGAR CANTO 01` (`40:2362`):
+ * centered 2x2 glass tiles (Escaneo, Link, YouTube, Texto) + discreet underlined Cancelar.
+ */
 @Composable
 fun AddSongScreen(
-    draft: SongDraftState,
-    autoSaveStatus: AutoSaveStatus,
-    onDraftChange: (SongDraftState) -> Unit,
-    onManualSaveClick: () -> Unit,
     onBackClick: () -> Unit,
-    onWriteSongClick: () -> Unit,
-    onStepSelected: (Int) -> Unit = {}
+    onStartBlankTextSong: () -> Unit,
+    onImportSongMethod: (method: AddSongMethod, sourceInput: String) -> Unit = { _, _ -> onStartBlankTextSong() }
 ) {
-    var showTitleError by rememberSaveable { mutableStateOf(false) }
+    val colors = RepertoireTheme.colors
+    val dimens = RepertoireTheme.dimens
+    var pendingImportMethod by remember { mutableStateOf<AddSongMethod?>(null) }
 
-    AddSongWizardScaffold(
-        currentStep = 1,
-        autoSaveStatus = autoSaveStatus,
-        primaryActionText = "Continuar a Letra",
-        onBackClick = onBackClick,
-        onManualSaveClick = onManualSaveClick,
-        onPrimaryActionClick = {
-            if (draft.title.isBlank()) {
-                showTitleError = true
-            } else {
-                onWriteSongClick()
+    pendingImportMethod?.let { method ->
+        AddSongQuickImportDialog(
+            method = method,
+            onDismiss = { pendingImportMethod = null },
+            onConfirmImport = { source ->
+                pendingImportMethod = null
+                onImportSongMethod(method, source)
             }
-        },
-        onStepSelected = { step ->
-            if (draft.title.isBlank()) {
-                showTitleError = true
-            } else {
-                onStepSelected(step)
-            }
-        }
+        )
+    }
+
+    RepertoireBackgroundBox(
+        modifier = Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+                .padding(horizontal = dimens.screenHorizontal, vertical = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(
                 modifier = Modifier
-                    .widthIn(max = 600.dp)
-                    .fillMaxWidth()
+                    .widthIn(max = dimens.contentMaxWidth)
+                    .fillMaxSize(),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                RepertoireSectionHeader(
-                    title = "Información del canto",
-                    subtitle = "Define los datos básicos para clasificarlo y encontrarlo rápido"
+                RepertoireBackTopBar(
+                    title = "Agregar canto nuevo",
+                    onBackClick = onBackClick
                 )
-                RepertoireOutlinedTextField(
-                    label = "Nombre del canto",
-                    value = draft.title,
-                    onValueChange = {
-                        onDraftChange(draft.copy(title = it))
-                        if (it.isNotBlank()) showTitleError = false
-                    },
-                    placeholder = "Ej. Jerusalén Ciudad Santa",
-                    modifier = Modifier.padding(top = 20.dp)
-                )
-                if (showTitleError) {
-                    Text(
-                        text = "Ingresa un nombre para el canto antes de continuar",
-                        modifier = Modifier.padding(top = 6.dp),
-                        color = MaterialTheme.colorScheme.error,
-                        fontSize = 12.sp
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AddSongMethodGrid(
+                        onMethodClick = { method ->
+                            if (method == AddSongMethod.Text) {
+                                onStartBlankTextSong()
+                            } else {
+                                pendingImportMethod = method
+                            }
+                        }
                     )
                 }
-                MusicalKeySelectorRow(
-                    selectedKey = draft.musicalKey,
-                    onKeySelected = { onDraftChange(draft.copy(musicalKey = it)) },
-                    modifier = Modifier.padding(top = 20.dp)
-                )
-                LiturgicalSectionCard(
-                    draft = draft,
-                    onDraftChange = onDraftChange,
-                    modifier = Modifier.padding(top = 20.dp)
-                )
-                SongCharacteristicsSection(
-                    draft = draft,
-                    onDraftChange = onDraftChange,
-                    modifier = Modifier.padding(top = 24.dp, bottom = 12.dp)
+
+                Text(
+                    text = "Cancelar",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.Medium,
+                        textDecoration = TextDecoration.Underline
+                    ),
+                    color = colors.textSecondary,
+                    modifier = Modifier
+                        .padding(bottom = 12.dp)
+                        .clip(RepertoireTheme.shapes.badge)
+                        .clickable(onClick = onBackClick)
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
                 )
             }
         }
     }
 }
 
-@Preview(name = "Añadir canto - Paso 1", showBackground = true, widthDp = 412, heightDp = 900)
+@Preview(name = "AGREGAR CANTO 01", showBackground = true, widthDp = 430, heightDp = 932)
 @Composable
 private fun AddSongScreenPreview() {
     RepertoireTheme {
         AddSongScreen(
-            draft = SongDraftState(),
-            autoSaveStatus = AutoSaveStatus.Saved,
-            onDraftChange = {},
-            onManualSaveClick = {},
             onBackClick = {},
-            onWriteSongClick = {}
+            onStartBlankTextSong = {}
         )
     }
 }

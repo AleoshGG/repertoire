@@ -55,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.aleosh.repertoire.core.theme.RepertoireTheme
 import dev.aleosh.repertoire.core.ui.components.rememberPopSoundPlayer
 import kotlinx.coroutines.delay
 import kotlin.math.PI
@@ -76,10 +77,12 @@ fun MusicalPublishingOverlay(
         onPublishFinished()
     }
 
+    val colors = RepertoireTheme.colors
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(OverlayScrimColor)
+            .background(colors.backgroundBase.copy(alpha = 0.86f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -93,7 +96,7 @@ fun MusicalPublishingOverlay(
                 .widthIn(max = 320.dp)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(22.dp))
-                .background(OverlayCardBg)
+                .background(colors.cardSurfaceSolid)
                 .border(
                     width = 1.dp,
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
@@ -177,6 +180,7 @@ private fun AnimatedMusicalNotesLoader(
     modifier: Modifier = Modifier
 ) {
     val primaryColor = MaterialTheme.colorScheme.primary
+    val softPinkNoteColor = RepertoireTheme.colors.sparkHighlight
     val infiniteTransition = rememberInfiniteTransition(label = "musical notes loader")
     val phase by infiniteTransition.animateFloat(
         initialValue = 0f,
@@ -225,7 +229,7 @@ private fun AnimatedMusicalNotesLoader(
             val noteColor = if (index % 2 == 0) {
                 primaryColor.copy(alpha = noteAlpha)
             } else {
-                SoftPinkNoteColor.copy(alpha = noteAlpha)
+                softPinkNoteColor.copy(alpha = noteAlpha)
             }
 
             withTransform({
@@ -363,7 +367,3 @@ private fun DrawScope.drawQuarterNote(color: Color) {
         cap = StrokeCap.Round
     )
 }
-
-private val OverlayScrimColor = Color(0xD90A0A0D)
-private val OverlayCardBg = Color(0xFF17171C)
-private val SoftPinkNoteColor = Color(0xFFFFB3C6)

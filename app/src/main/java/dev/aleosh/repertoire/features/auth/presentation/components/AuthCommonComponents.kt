@@ -25,7 +25,6 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import dev.aleosh.repertoire.core.theme.RepertoireBackgroundBox
 import dev.aleosh.repertoire.core.theme.RepertoireTheme
+import dev.aleosh.repertoire.core.ui.components.RepertoirePrimaryButton
 
 /**
  * Shared scaffold for the initial auth screens (SWITCH ACCOUNT 01 & START 01).
@@ -55,6 +56,8 @@ fun AuthScreenScaffold(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val dimens = RepertoireTheme.dimens
+    val isCompactPhone = LocalConfiguration.current.screenWidthDp < 600
+    val buttonHorizontalPadding = if (isCompactPhone) 16.dp else 28.dp
 
     RepertoireBackgroundBox(
         modifier = modifier
@@ -65,19 +68,20 @@ fun AuthScreenScaffold(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 28.dp, vertical = 20.dp),
+                .padding(vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(
                 modifier = Modifier
-                    .widthIn(max = 520.dp)
+                    .widthIn(max = 560.dp)
                     .fillMaxSize()
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .verticalScroll(rememberScrollState()),
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -93,7 +97,11 @@ fun AuthScreenScaffold(
                 AuthPrimaryActionButton(
                     text = primaryActionText,
                     onClick = onPrimaryActionClick,
-                    modifier = Modifier.padding(top = dimens.itemGap)
+                    modifier = Modifier.padding(
+                        start = buttonHorizontalPadding,
+                        end = buttonHorizontalPadding,
+                        top = dimens.itemGap
+                    )
                 )
             }
         }
@@ -239,26 +247,9 @@ fun AuthPrimaryActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val dimens = RepertoireTheme.dimens
-    val shapes = RepertoireTheme.shapes
-
-    Surface(
+    RepertoirePrimaryButton(
+        text = text,
         onClick = onClick,
         modifier = modifier
-            .fillMaxWidth()
-            .height(dimens.primaryButtonHeight),
-        shape = shapes.primaryButton,
-        color = MaterialTheme.colorScheme.primary
-    ) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimary
-            )
-        }
-    }
+    )
 }

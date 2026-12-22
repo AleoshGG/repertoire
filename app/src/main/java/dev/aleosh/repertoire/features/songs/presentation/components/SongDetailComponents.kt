@@ -15,18 +15,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,10 +34,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import dev.aleosh.repertoire.core.theme.RepertoireTheme
+import dev.aleosh.repertoire.core.ui.components.RepertoireGlassIconButton
+import dev.aleosh.repertoire.core.ui.components.RepertoireGlassMenu
+import dev.aleosh.repertoire.core.ui.components.RepertoireGlassMenuDivider
+import dev.aleosh.repertoire.core.ui.components.RepertoireGlassMenuItem
 import dev.aleosh.repertoire.features.songs.presentation.model.RepertoireSongItem
 import dev.aleosh.repertoire.features.songs.presentation.model.SongSection
 
@@ -53,6 +53,7 @@ fun SongDetailHeaderWithMenu(
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = RepertoireTheme.colors
     var menuExpanded by remember { mutableStateOf(false) }
 
     Row(
@@ -60,91 +61,37 @@ fun SongDetailHeaderWithMenu(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box {
-            Surface(
-                onClick = { menuExpanded = true },
-                shape = RoundedCornerShape(10.dp),
-                color = DetailCardSurface
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .border(1.dp, DetailCardBorder, RoundedCornerShape(10.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.MoreVert,
-                        contentDescription = "Opciones del canto",
-                        modifier = Modifier.size(22.dp),
-                        tint = MaterialTheme.colorScheme.onBackground
-                    )
-                }
-            }
+            RepertoireGlassIconButton(
+                icon = Icons.Rounded.MoreVert,
+                contentDescription = "Opciones del canto",
+                onClick = { menuExpanded = true }
+            )
 
-            DropdownMenu(
+            RepertoireGlassMenu(
                 expanded = menuExpanded,
-                onDismissRequest = { menuExpanded = false },
-                containerColor = DetailCardSurface
+                onDismissRequest = { menuExpanded = false }
             ) {
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = "Detalles",
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 14.sp
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Outlined.Info,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.onBackground
-                        )
-                    },
+                RepertoireGlassMenuItem(
+                    text = "Detalles",
+                    icon = Icons.Filled.Info,
                     onClick = {
                         menuExpanded = false
                         onDetailsClick()
                     }
                 )
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = "Editar",
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 14.sp
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Outlined.Edit,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.onBackground
-                        )
-                    },
+                RepertoireGlassMenuItem(
+                    text = "Editar",
+                    icon = Icons.Filled.Edit,
                     onClick = {
                         menuExpanded = false
                         onEditClick()
                     }
                 )
-                HorizontalDivider(thickness = 1.dp, color = DetailCardBorder)
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = "Eliminar",
-                            color = MaterialTheme.colorScheme.primary,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Outlined.DeleteOutline,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    },
+                RepertoireGlassMenuDivider()
+                RepertoireGlassMenuItem(
+                    text = "Eliminar",
+                    icon = Icons.Filled.Delete,
+                    isDestructive = true,
                     onClick = {
                         menuExpanded = false
                         onDeleteClick()
@@ -158,16 +105,14 @@ fun SongDetailHeaderWithMenu(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 21.sp,
-                lineHeight = 26.sp,
-                fontWeight = FontWeight.SemiBold
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                color = colors.textPrimary
             )
             Text(
                 text = subtitle,
                 modifier = Modifier.padding(top = 2.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 12.sp
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textMuted
             )
         }
     }
@@ -179,33 +124,33 @@ fun SongDetailSectionCard(
     badgeLabel: String,
     modifier: Modifier = Modifier
 ) {
+    val colors = RepertoireTheme.colors
+    val primary = MaterialTheme.colorScheme.primary
+    val cardShape = RoundedCornerShape(16.dp)
+
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(DetailCardSurface)
-            .border(1.dp, DetailCardBorder, RoundedCornerShape(14.dp))
+            .clip(cardShape)
+            .background(if (section.isChorus) colors.chorusSurface else colors.cardSurface)
+            .border(
+                width = 1.dp,
+                color = if (section.isChorus) primary.copy(alpha = 0.45f) else colors.borderSubtle,
+                shape = cardShape
+            )
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Surface(
-            shape = RoundedCornerShape(6.dp),
-            color = if (section.isChorus) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                DetailChipSurface
-            }
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(6.dp))
+                .background(if (section.isChorus) colors.selectedSurface else colors.inputSurface)
+                .padding(horizontal = 8.dp, vertical = 3.dp)
         ) {
             Text(
                 text = badgeLabel,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                color = if (section.isChorus) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold
+                style = RepertoireTheme.typography.tagBadge,
+                color = if (section.isChorus) primary else colors.textSecondary
             )
         }
 
@@ -221,11 +166,13 @@ fun SongDetailsModalDialog(
     onDismiss: () -> Unit,
     onEditClick: () -> Unit
 ) {
+    val colors = RepertoireTheme.colors
+    val primary = MaterialTheme.colorScheme.primary
     val characteristics = song.activeCharacteristics()
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = DetailCardSurface,
+        containerColor = colors.cardSurfaceSolid,
         title = {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -234,19 +181,18 @@ fun SongDetailsModalDialog(
                 Text(
                     text = "Detalles del canto",
                     modifier = Modifier.weight(1f),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.textPrimary
                 )
                 IconButton(
                     onClick = onEditClick,
                     modifier = Modifier.size(36.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Edit,
-                        contentDescription = "Editar canto en formulario",
+                        imageVector = Icons.Filled.Edit,
+                        contentDescription = "Editar canto",
                         modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.onBackground
+                        tint = colors.textPrimary
                     )
                 }
             }
@@ -258,10 +204,7 @@ fun SongDetailsModalDialog(
             ) {
                 DetailInfoRow(label = "Nombre", value = song.title)
                 DetailInfoRow(label = "Tonalidad", value = song.musicalKey)
-                DetailInfoRow(
-                    label = "Litúrgico",
-                    value = if (song.isLiturgical) "Sí" else "No"
-                )
+                DetailInfoRow(label = "Litúrgico", value = if (song.isLiturgical) "Sí" else "No")
                 if (song.isLiturgical) {
                     DetailInfoRow(label = "Tiempo litúrgico", value = song.liturgicalSeason)
                     DetailInfoRow(label = "Momento", value = song.categoryLabel)
@@ -275,29 +218,28 @@ fun SongDetailsModalDialog(
                     HorizontalDivider(
                         modifier = Modifier.padding(vertical = 2.dp),
                         thickness = 1.dp,
-                        color = DetailCardBorder
+                        color = colors.divider
                     )
                     Text(
                         text = "Características y usos",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.textSecondary
                     )
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         characteristics.forEach { tag ->
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(colors.selectedSurface)
+                                    .padding(horizontal = 9.dp, vertical = 4.dp)
                             ) {
                                 Text(
                                     text = tag,
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = primary
                                 )
                             }
                         }
@@ -309,7 +251,7 @@ fun SongDetailsModalDialog(
             TextButton(onClick = onDismiss) {
                 Text(
                     text = "Cerrar",
-                    color = MaterialTheme.colorScheme.primary,
+                    color = primary,
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -322,6 +264,8 @@ private fun DetailInfoRow(
     label: String,
     value: String
 ) {
+    val colors = RepertoireTheme.colors
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -329,15 +273,14 @@ private fun DetailInfoRow(
     ) {
         Text(
             text = label,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 13.sp
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.textSecondary
         )
         Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = value,
-            color = MaterialTheme.colorScheme.onBackground,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+            color = colors.textPrimary
         )
     }
 }
@@ -348,38 +291,38 @@ fun DeleteSongConfirmDialog(
     onDismiss: () -> Unit,
     onConfirmDelete: () -> Unit
 ) {
+    val colors = RepertoireTheme.colors
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = DetailCardSurface,
+        containerColor = colors.cardSurfaceSolid,
         icon = {
             Icon(
-                imageVector = Icons.Outlined.DeleteOutline,
+                imageVector = Icons.Filled.Delete,
                 contentDescription = null,
                 modifier = Modifier.size(28.dp),
-                tint = MaterialTheme.colorScheme.primary
+                tint = colors.destructive
             )
         },
         title = {
             Text(
                 text = "Eliminar canto",
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.textPrimary
             )
         },
         text = {
             Text(
                 text = "¿Seguro que deseas eliminar \"$songTitle\" del repertorio? Esta acción no se puede deshacer.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 14.sp,
-                lineHeight = 20.sp
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.textSecondary
             )
         },
         confirmButton = {
             TextButton(onClick = onConfirmDelete) {
                 Text(
                     text = "Eliminar",
-                    color = MaterialTheme.colorScheme.primary,
+                    color = colors.destructive,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -388,13 +331,9 @@ fun DeleteSongConfirmDialog(
             TextButton(onClick = onDismiss) {
                 Text(
                     text = "Cancelar",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = colors.textSecondary
                 )
             }
         }
     )
 }
-
-private val DetailCardSurface = Color(0xFF17171B)
-private val DetailChipSurface = Color(0xFF222129)
-private val DetailCardBorder = Color(0xFF2B2A32)

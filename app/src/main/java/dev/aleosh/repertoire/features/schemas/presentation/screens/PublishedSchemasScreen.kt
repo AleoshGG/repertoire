@@ -1,14 +1,16 @@
 package dev.aleosh.repertoire.features.schemas.presentation.screens
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,15 +21,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.aleosh.repertoire.core.theme.RepertoireBackgroundBox
 import dev.aleosh.repertoire.core.theme.RepertoireTheme
 import dev.aleosh.repertoire.core.ui.components.RepertoireBackTopBar
-import dev.aleosh.repertoire.core.ui.components.RepertoireSectionHeader
-import dev.aleosh.repertoire.features.home.presentation.components.HomeAdaptiveNavigationLayout
-import dev.aleosh.repertoire.features.home.presentation.components.HomeNavigationItem
+import dev.aleosh.repertoire.core.ui.components.RepertoireFlatSearchBar
+import dev.aleosh.repertoire.core.ui.components.RepertoireGlassIconButton
+import dev.aleosh.repertoire.core.ui.components.RepertoireGlassSegmentedTabs
+import dev.aleosh.repertoire.core.ui.components.RepertoireGlassVariant
 import dev.aleosh.repertoire.features.schemas.presentation.components.DeleteSchemaConfirmDialog
-import dev.aleosh.repertoire.features.schemas.presentation.components.PublishedSchemasFilterSegmentedControl
 import dev.aleosh.repertoire.features.schemas.presentation.components.PublishedSchemasListSection
-import dev.aleosh.repertoire.features.schemas.presentation.components.PublishedSchemasSearchBar
 import dev.aleosh.repertoire.features.schemas.presentation.model.PublishedSchemaItem
 import dev.aleosh.repertoire.features.schemas.presentation.model.SchemaFilter
 import dev.aleosh.repertoire.features.schemas.presentation.model.SchemaMockData
@@ -36,14 +38,13 @@ import dev.aleosh.repertoire.features.schemas.presentation.model.SchemaMockData
 fun PublishedSchemasScreen(
     schemas: List<PublishedSchemaItem>,
     onBackClick: () -> Unit,
+    onCreateSchemaClick: () -> Unit = {},
     onOpenSchemaClick: (PublishedSchemaItem) -> Unit,
     onEditSchemaClick: (PublishedSchemaItem) -> Unit,
     onDeleteSchemaConfirm: (String) -> Unit,
-    onNavigateHome: () -> Unit,
-    initialFilter: SchemaFilter = SchemaFilter.All,
-    onNavigateRepertoire: () -> Unit = {}
+    initialFilter: SchemaFilter = SchemaFilter.All
 ) {
-    var selectedNavItem by rememberSaveable { mutableStateOf(HomeNavigationItem.Home) }
+    val dimens = RepertoireTheme.dimens
     var selectedFilter by rememberSaveable(initialFilter) { mutableStateOf(initialFilter) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var pendingDeleteSchema by remember { mutableStateOf<PublishedSchemaItem?>(null) }
@@ -75,64 +76,66 @@ fun PublishedSchemasScreen(
         )
     }
 
-    HomeAdaptiveNavigationLayout(
-        selectedItem = selectedNavItem,
-        onItemSelected = { item ->
-            when (item) {
-                HomeNavigationItem.Home -> onNavigateHome()
-                HomeNavigationItem.Repertoire -> onNavigateRepertoire()
-                else -> selectedNavItem = item
-            }
-        }
+    RepertoireBackgroundBox(
+        modifier = Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 32.dp, vertical = 24.dp),
+                .padding(horizontal = dimens.screenHorizontal, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(
                 modifier = Modifier
-                    .widthIn(max = 600.dp)
-                    .fillMaxWidth()
+                    .widthIn(max = dimens.contentMaxWidth)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 RepertoireBackTopBar(
                     title = "Esquemas",
-                    onBackClick = onBackClick
+                    onBackClick = onBackClick,
+                    trailingAction = {
+                        RepertoireGlassIconButton(
+                            icon = Icons.Rounded.Add,
+                            contentDescription = "Publicar nuevo esquema",
+                            onClick = onCreateSchemaClick,
+                            variant = RepertoireGlassVariant.PrimaryPill
+                        )
+                    }
                 )
-                RepertoireSectionHeader(
-                    title = "Esquemas publicados",
-                    subtitle = "Consulta, edita o elimina los esquemas guardados",
-                    modifier = Modifier.padding(top = 18.dp)
-                )
-                PublishedSchemasSearchBar(
+
+                RepertoireFlatSearchBar(
                     query = searchQuery,
                     onQueryChange = { searchQuery = it },
-                    onVoiceSearchClick = {},
-                    modifier = Modifier.padding(top = 18.dp)
+                    placeholder = "Buscar esquema por nombre",
+                    onVoiceSearchClick = {}
                 )
-                PublishedSchemasFilterSegmentedControl(
-                    selectedFilter = selectedFilter,
-                    onFilterSelected = { selectedFilter = it },
-                    modifier = Modifier.padding(top = 16.dp)
+
+                RepertoireGlassSegmentedTabs(
+                    options = SchemaFilter.entries,
+                    selectedOption = selectedFilter,
+                    labelForOption = { it.label },
+                    onOptionSelected = { selectedFilter = it },
+                    height = 46.dp
                 )
+
                 PublishedSchemasListSection(
                     schemas = filteredSchemas,
                     selectedFilter = selectedFilter,
                     searchQuery = searchQuery,
                     onOpenSchemaClick = onOpenSchemaClick,
                     onEditSchemaClick = onEditSchemaClick,
-                    onDeleteSchemaClick = { schema -> pendingDeleteSchema = schema },
-                    modifier = Modifier.padding(top = 22.dp)
+                    onDeleteSchemaClick = { schema -> pendingDeleteSchema = schema }
                 )
             }
         }
     }
 }
 
-@Preview(name = "Esquemas publicados", showBackground = true, widthDp = 428, heightDp = 926)
+@Preview(name = "ESQUEMAS PUBLICADOS 01", showBackground = true, widthDp = 430, heightDp = 932)
 @Composable
 private fun PublishedSchemasScreenPreview() {
     RepertoireTheme {
@@ -141,8 +144,7 @@ private fun PublishedSchemasScreenPreview() {
             onBackClick = {},
             onOpenSchemaClick = {},
             onEditSchemaClick = {},
-            onDeleteSchemaConfirm = {},
-            onNavigateHome = {}
+            onDeleteSchemaConfirm = {}
         )
     }
 }

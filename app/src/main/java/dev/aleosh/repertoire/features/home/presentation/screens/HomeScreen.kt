@@ -1,6 +1,6 @@
 package dev.aleosh.repertoire.features.home.presentation.screens
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,15 +25,15 @@ import dev.aleosh.repertoire.features.home.presentation.components.HomeHeader
 import dev.aleosh.repertoire.features.home.presentation.components.HomeNavigationItem
 import dev.aleosh.repertoire.features.home.presentation.components.HomeRehearsalSection
 import dev.aleosh.repertoire.features.home.presentation.components.HomeSearchBar
-import dev.aleosh.repertoire.features.home.presentation.components.HomeSongSchemesSection
 import dev.aleosh.repertoire.features.home.presentation.components.HomeWeeklySchemeButton
 
 @Composable
 fun HomeScreen(
     userName: String = "Alexis",
     avatarUri: String? = null,
+    groupName: String = "Ascensión del Señor",
     isDirector: Boolean = true,
-    pendingRehearsalCount: Int = 3,
+    onProfileClick: () -> Unit = {},
     onSwitchAccountClick: () -> Unit = {},
     onMyGroupClick: () -> Unit = {},
     onStartPageClick: () -> Unit = {},
@@ -46,6 +45,7 @@ fun HomeScreen(
     onAddSongClick: () -> Unit = {},
     onRepertoireClick: () -> Unit = {}
 ) {
+    val dimens = RepertoireTheme.dimens
     var selectedItem by rememberSaveable {
         mutableStateOf(HomeNavigationItem.Home)
     }
@@ -73,22 +73,26 @@ fun HomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = dimens.screenHorizontal, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            HomeHeader(
-                userName = userName,
-                avatarUrl = avatarUri,
-                onProfileClick = onSwitchAccountClick,
-                onSettingsClick = onMyGroupClick
-            )
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 32.dp, vertical = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .widthIn(max = dimens.contentMaxWidth)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
+                HomeHeader(
+                    userName = userName,
+                    groupSubtitle = groupName,
+                    avatarUrl = avatarUri,
+                    onProfileClick = onProfileClick,
+                    onMyGroupClick = onMyGroupClick,
+                    onSwitchAccountClick = onSwitchAccountClick,
+                    onWaitingInvitationClick = onWaitingInvitationClick
+                )
+
                 HomeSearchBar(
                     query = searchQuery,
                     results = searchResults,
@@ -101,6 +105,7 @@ fun HomeScreen(
                             "Publicar esquema" -> onPublishSchemaClick()
                             "Esquemas" -> onPublishedSchemasClick()
                             "Esquemas de ensayo" -> onRehearsalSchemasClick()
+                            "Mi perfil" -> onProfileClick()
                             "Mi grupo" -> onMyGroupClick()
                             "Cambiar de cuenta" -> onSwitchAccountClick()
                             "Crear perfil" -> onStartPageClick()
@@ -109,46 +114,28 @@ fun HomeScreen(
                                 onWeeklySchemaClick("Esquema de $option")
                         }
                     },
-                    onVoiceSearchClick = {},
-                    modifier = Modifier.homeContentWidth()
+                    onVoiceSearchClick = {}
                 )
+
                 HomeWeeklySchemeButton(
-                    onClick = { onWeeklySchemaClick("Esquema Semanal") },
-                    modifier = Modifier
-                        .homeContentWidth()
-                        .padding(top = 18.dp)
+                    onClick = { onWeeklySchemaClick("Esquema Semanal") }
                 )
+
+                HomeRehearsalSection(
+                    onStartRehearsalClick = onRehearsalSchemasClick
+                )
+
                 if (isDirector) {
                     HomeDirectorSection(
                         onAddSongClick = onAddSongClick,
                         onFirstOptionClick = onPublishSchemaClick,
-                        onSecondOptionClick = onPublishedSchemasClick,
-                        modifier = Modifier
-                            .homeContentWidth()
-                            .padding(top = 32.dp)
+                        onSecondOptionClick = onPublishedSchemasClick
                     )
                 }
-                HomeRehearsalSection(
-                    pendingCount = pendingRehearsalCount,
-                    onStartRehearsalClick = onRehearsalSchemasClick,
-                    modifier = Modifier
-                        .homeContentWidth()
-                        .padding(top = 32.dp)
-                )
-                HomeSongSchemesSection(
-                    onSchemeClick = { scheme -> onWeeklySchemaClick("Esquema de $scheme") },
-                    onSeeAllClick = onPublishedSchemasClick,
-                    modifier = Modifier
-                        .homeContentWidth()
-                        .padding(top = 32.dp)
-                )
             }
         }
     }
 }
-
-private fun Modifier.homeContentWidth(): Modifier =
-    widthIn(max = 600.dp).fillMaxWidth()
 
 private val HomeSearchOptions = listOf(
     "Esquema semanal",
@@ -156,6 +143,7 @@ private val HomeSearchOptions = listOf(
     "Añadir canto",
     "Publicar esquema",
     "Esquemas",
+    "Mi perfil",
     "Mi grupo",
     "Cambiar de cuenta",
     "Crear perfil",
@@ -165,18 +153,18 @@ private val HomeSearchOptions = listOf(
     "Difunto"
 )
 
-@Preview(name = "Home - Usuario normal", showBackground = true, widthDp = 428, heightDp = 926)
-@Composable
-private fun HomeScreenRegularUserPreview() {
-    RepertoireTheme {
-        HomeScreen(isDirector = false)
-    }
-}
-
-@Preview(name = "Home - Director", showBackground = true, widthDp = 428, heightDp = 1060)
+@Preview(name = "HOME 01 - Director", showBackground = true, widthDp = 430, heightDp = 932)
 @Composable
 private fun HomeScreenDirectorPreview() {
     RepertoireTheme {
         HomeScreen(isDirector = true)
+    }
+}
+
+@Preview(name = "HOME 01 - Usuario normal", showBackground = true, widthDp = 430, heightDp = 932)
+@Composable
+private fun HomeScreenRegularUserPreview() {
+    RepertoireTheme {
+        HomeScreen(isDirector = false)
     }
 }

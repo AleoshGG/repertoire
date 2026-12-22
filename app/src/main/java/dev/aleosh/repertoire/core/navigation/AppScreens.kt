@@ -7,6 +7,7 @@ sealed class AppScreens(val route: String) {
     data object SwitchAccount : AppScreens("switch_account_screen")
     data object WaitingInvitation : AppScreens("waiting_invitation_screen")
     data object MyGroup : AppScreens("my_group_screen")
+    data object MyProfile : AppScreens("my_profile_screen")
     data object Home : AppScreens("home_screen")
 
     data object WeeklySchema : AppScreens("weekly_schema_screen?title={title}") {
@@ -38,9 +39,20 @@ sealed class AppScreens(val route: String) {
             "presentation_mode_screen?songIndex=$songIndex"
     }
 
+    data object RehearsalSchemas : AppScreens("rehearsal_schemas_screen")
+
+    data object RehearsalMode : AppScreens(
+        "rehearsal_mode_screen?songIndex={songIndex}&schemaMode={schemaMode}"
+    ) {
+        const val SONG_INDEX_ARG = "songIndex"
+        const val SCHEMA_MODE_ARG = "schemaMode"
+        fun createRoute(songIndex: Int = 0, isSchemaMode: Boolean = true): String =
+            "rehearsal_mode_screen?songIndex=$songIndex&schemaMode=$isSchemaMode"
+    }
+
     data object AddSong : AppScreens("add_song_screen")
     data object SongLyrics : AppScreens("song_lyrics_screen")
-    data object SongChords : AppScreens("song_chords_screen")
+    data object SongInfo : AppScreens("song_info_screen")
 
     data object Repertoire : AppScreens("repertoire_screen?filter={filter}") {
         const val FILTER_ARG = "filter"
