@@ -3,6 +3,10 @@ package dev.aleosh.repertoire.core.navigation
 import android.net.Uri
 
 sealed class AppScreens(val route: String) {
+    data object StartPage : AppScreens("start_page_screen")
+    data object SwitchAccount : AppScreens("switch_account_screen")
+    data object WaitingInvitation : AppScreens("waiting_invitation_screen")
+    data object MyGroup : AppScreens("my_group_screen")
     data object Home : AppScreens("home_screen")
 
     data object WeeklySchema : AppScreens("weekly_schema_screen?title={title}") {

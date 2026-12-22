@@ -12,7 +12,15 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import dev.aleosh.repertoire.features.auth.presentation.model.AuthHelpers
+import dev.aleosh.repertoire.features.auth.presentation.model.AuthMockData
+import dev.aleosh.repertoire.features.auth.presentation.model.UserAccount
+import dev.aleosh.repertoire.features.auth.presentation.screens.StartPageScreen
+import dev.aleosh.repertoire.features.auth.presentation.screens.SwitchAccountScreen
 import dev.aleosh.repertoire.features.home.presentation.screens.HomeScreen
+import dev.aleosh.repertoire.features.home.presentation.screens.WaitingInvitationScreen
+import dev.aleosh.repertoire.features.profiles.presentation.model.ProfileMockData
+import dev.aleosh.repertoire.features.profiles.presentation.screens.MyGroupScreen
 import dev.aleosh.repertoire.features.schemas.presentation.model.PublishedSchemaItem
 import dev.aleosh.repertoire.features.schemas.presentation.model.SchemaFilter
 import dev.aleosh.repertoire.features.schemas.presentation.model.SchemaMockData
@@ -36,6 +44,10 @@ import kotlinx.coroutines.delay
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
+    var savedAccounts by remember { mutableStateOf(AuthMockData.savedAccounts) }
+    var activeAccountId by remember { mutableStateOf(AuthMockData.savedAccounts.first().id) }
+    val activeAccount = savedAccounts.firstOrNull { it.id == activeAccountId }
+        ?: savedAccounts.first()
     var repertoireSongs by remember { mutableStateOf(SongMockData.repertoireSongs) }
     var publishedSchemas by remember { mutableStateOf(SchemaMockData.publishedSchemas) }
     var publishTemplateName by remember { mutableStateOf(SchemaMockData.templates.first().name) }
@@ -148,9 +160,79 @@ fun AppNavigation() {
         navController = navController,
         startDestination = AppScreens.Home.route,
     ) {
+        composable(AppScreens.StartPage.route) {
+            StartPageScreen(
+                onContinueClick = { nickname, hash, avatarUri ->
+                    val newAccount = UserAccount(
+                        id = "acc_${System.currentTimeMillis()}",
+                        nickname = nickname,
+                        hash = hash,
+                        initials = AuthHelpers.initialsFromNickname(nickname),
+                        avatarColor = AuthMockData.avatarPalette[savedAccounts.size % AuthMockData.avatarPalette.size],
+                        avatarUri = avatarUri
+                    )
+                    savedAccounts = listOf(newAccount) + savedAccounts.filterNot {
+                        it.nickname.equals(nickname, ignoreCase = true)
+                    }
+                    activeAccountId = newAccount.id
+                    navController.navigate(AppScreens.WaitingInvitation.route)
+                }
+            )
+        }
+
+        composable(AppScreens.SwitchAccount.route) {
+            SwitchAccountScreen(
+                accounts = savedAccounts,
+                activeAccountId = activeAccount.id,
+                onAccountSwitched = { selected ->
+                    activeAccountId = selected.id
+                    navigateHome()
+                },
+                onAddAccountClick = {
+                    navController.navigate(AppScreens.StartPage.route)
+                }
+            )
+        }
+
+        composable(AppScreens.WaitingInvitation.route) {
+            WaitingInvitationScreen(
+                nickname = activeAccount.nickname,
+                hash = activeAccount.hash,
+                initials = activeAccount.initials,
+                avatarUri = activeAccount.avatarUri,
+                onStartGroupClick = {
+                    navController.navigate(AppScreens.MyGroup.route) {
+                        popUpTo(AppScreens.Home.route) { inclusive = false }
+                    }
+                }
+            )
+        }
+
+        composable(AppScreens.MyGroup.route) {
+            MyGroupScreen(
+                group = ProfileMockData.defaultGroup,
+                onNavigateHome = navigateHome,
+                onNavigateRepertoire = navigateRepertoire
+            )
+        }
+
         composable(AppScreens.Home.route) {
             HomeScreen(
+                userName = activeAccount.nickname,
+                avatarUri = activeAccount.avatarUri,
                 pendingRehearsalCount = publishedSchemas.count { it.needsRehearsal },
+                onSwitchAccountClick = {
+                    navController.navigate(AppScreens.SwitchAccount.route)
+                },
+                onMyGroupClick = {
+                    navController.navigate(AppScreens.MyGroup.route)
+                },
+                onStartPageClick = {
+                    navController.navigate(AppScreens.StartPage.route)
+                },
+                onWaitingInvitationClick = {
+                    navController.navigate(AppScreens.WaitingInvitation.route)
+                },
                 onWeeklySchemaClick = { title ->
                     activeViewingSchemaSlots = null
                     navController.navigate(AppScreens.WeeklySchema.createRoute(title))

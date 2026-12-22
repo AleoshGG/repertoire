@@ -31,8 +31,14 @@ import dev.aleosh.repertoire.features.home.presentation.components.HomeWeeklySch
 
 @Composable
 fun HomeScreen(
+    userName: String = "Alexis",
+    avatarUri: String? = null,
     isDirector: Boolean = true,
     pendingRehearsalCount: Int = 3,
+    onSwitchAccountClick: () -> Unit = {},
+    onMyGroupClick: () -> Unit = {},
+    onStartPageClick: () -> Unit = {},
+    onWaitingInvitationClick: () -> Unit = {},
     onWeeklySchemaClick: (String) -> Unit = {},
     onPublishSchemaClick: () -> Unit = {},
     onPublishedSchemasClick: () -> Unit = {},
@@ -70,8 +76,10 @@ fun HomeScreen(
                 .background(MaterialTheme.colorScheme.background)
         ) {
             HomeHeader(
-                userName = "Alexis",
-                onSettingsClick = {}
+                userName = userName,
+                avatarUrl = avatarUri,
+                onProfileClick = onSwitchAccountClick,
+                onSettingsClick = onMyGroupClick
             )
             Column(
                 modifier = Modifier
@@ -93,6 +101,10 @@ fun HomeScreen(
                             "Publicar esquema" -> onPublishSchemaClick()
                             "Esquemas" -> onPublishedSchemasClick()
                             "Esquemas de ensayo" -> onRehearsalSchemasClick()
+                            "Mi grupo" -> onMyGroupClick()
+                            "Cambiar de cuenta" -> onSwitchAccountClick()
+                            "Crear perfil" -> onStartPageClick()
+                            "Página de espera" -> onWaitingInvitationClick()
                             "Adviento", "Navidad", "Difunto" ->
                                 onWeeklySchemaClick("Esquema de $option")
                         }
@@ -144,6 +156,10 @@ private val HomeSearchOptions = listOf(
     "Añadir canto",
     "Publicar esquema",
     "Esquemas",
+    "Mi grupo",
+    "Cambiar de cuenta",
+    "Crear perfil",
+    "Página de espera",
     "Adviento",
     "Navidad",
     "Difunto"
