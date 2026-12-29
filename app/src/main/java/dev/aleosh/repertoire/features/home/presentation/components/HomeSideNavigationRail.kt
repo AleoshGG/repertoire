@@ -1,5 +1,6 @@
 package dev.aleosh.repertoire.features.home.presentation.components
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,13 +23,17 @@ fun HomeSideNavigationRail(
     onItemSelected: (HomeNavigationItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = RepertoireTheme.colors
+    val railShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp)
+
     Surface(
         modifier = modifier
-            .width(89.dp)
-            .fillMaxHeight(),
-        shape = RoundedCornerShape(topEnd = 32.dp, bottomEnd = 32.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        shadowElevation = 2.dp
+            .width(88.dp)
+            .fillMaxHeight()
+            .border(RepertoireTheme.dimens.borderThin, colors.borderSubtle, railShape),
+        shape = railShape,
+        color = colors.navBarSurface,
+        shadowElevation = 4.dp
     ) {
         Column(
             modifier = Modifier
@@ -53,7 +57,7 @@ fun HomeSideNavigationRail(
     }
 }
 
-@Preview(name = "Rail lateral", showBackground = true, widthDp = 180, heightDp = 720)
+@Preview(name = "Rail lateral 01", showBackground = true, widthDp = 180, heightDp = 720)
 @Composable
 private fun HomeSideNavigationRailPreview() {
     RepertoireTheme {

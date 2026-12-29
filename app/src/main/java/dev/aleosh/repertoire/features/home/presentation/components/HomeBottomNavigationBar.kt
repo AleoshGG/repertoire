@@ -1,5 +1,6 @@
 package dev.aleosh.repertoire.features.home.presentation.components
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,11 +28,16 @@ fun HomeBottomNavigationBar(
     onItemSelected: (HomeNavigationItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = RepertoireTheme.colors
+    val dockShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        shadowElevation = 2.dp
+        modifier = modifier
+            .fillMaxWidth()
+            .border(RepertoireTheme.dimens.borderThin, colors.borderSubtle, dockShape),
+        shape = dockShape,
+        color = colors.navBarSurface,
+        shadowElevation = 4.dp
     ) {
         Column {
             BoxWithConstraints(
@@ -68,15 +73,15 @@ private fun navigationItemGap(availableWidth: Dp): Dp {
         NavigationItemGapCount).coerceIn(MinimumItemGap, FigmaItemGap)
 }
 
-private val NavigationBarContentHeight = 64.dp
+private val NavigationBarContentHeight = 62.dp
 private val NavigationItemsWidth = HomeNavigationItemWidth * HomeNavigationItems.size
 private const val NavigationItemGapCount = 3
 private val NavigationHorizontalPadding = 24.dp
 private val MinimumItemGap = 8.dp
-private val FigmaItemGap = 52.dp
-private val FigmaNavigationWidth = 428.dp
+private val FigmaItemGap = 48.dp
+private val FigmaNavigationWidth = 430.dp
 
-@Preview(name = "Barra inferior", showBackground = true, widthDp = 428)
+@Preview(name = "Barra inferior 01", showBackground = true, widthDp = 430)
 @Composable
 private fun HomeBottomNavigationBarPreview() {
     RepertoireTheme {

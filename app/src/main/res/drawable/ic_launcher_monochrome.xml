@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Clean single-tone monochrome layer for Android 13+ Material You themed icons -->
+    <group
+        android:scaleX="0.082"
+        android:scaleY="0.082"
+        android:translateX="12.344"
+        android:translateY="10.95">
+
+        <group
+            android:translateX="162"
+            android:translateY="238">
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M344,562C228,467 30,322 30,162C30,72 96,14 176,14C253,14 316,52 344,107V562Z" />
+        </group>
+
+        <group
+            android:translateX="488"
+            android:translateY="236">
+            <path
+                android:fillColor="#FFFFFF"
+                android:fillType="evenOdd"
+                android:pathData="M212,14C233.333,14 244,24.6667 244,46V109H284V105C284,91.7452 294.745,81 308,81H312C325.255,81 336,91.7452 336,105V127C336,140.255 325.255,151 312,151H308C294.745,151 284,140.255 284,127V123H244V209H284V205C284,191.745 294.745,181 308,181H312C325.255,181 336,191.745 336,205V227C336,240.255 325.255,251 312,251H308C294.745,251 284,240.255 284,227V223H244V284C244,292.78 242.41,301.078 239.539,309H284V305C284,291.745 294.745,281 308,281H312C325.255,281 336,291.745 336,305V327C336,340.255 325.255,351 312,351H308C294.745,351 284,340.255 284,327V323H232.985C200.65,379.338 106.714,418.096 82,484L72,564H30V14H212ZM82,326C82,348.091 99.9086,366 122,366C144.091,366 162,348.091 162,326V323H85C83.9262,323 82.9094,322.757 82,322.325V326ZM82,309.674C82.9093,309.242 83.9264,309 85,309H162V223H85C83.9262,223 82.9094,222.757 82,222.325V309.674ZM82.1621,122.398C82.0562,123.585 82,124.786 82,126V209.674C82.9093,209.242 83.9264,209 85,209H162V126C162,124.991 161.962,123.99 161.889,123H85C83.9894,123 83.0297,122.784 82.1621,122.398ZM122,86C105.988,86 92.1747,95.4095 85.7842,109H158.216C151.825,95.4095 138.012,86 122,86Z" />
+        </group>
+    </group>
+</vector>
